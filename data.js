@@ -4,7 +4,7 @@
 window.APP_CONFIG = {
   // Cole aqui a URL terminada em /exec gerada no Google Apps Script.
   // Enquanto estiver vazia, o app funciona em MODO DE TESTE (salva no seu navegador).
-  SCRIPT_URL: "",
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzll1_7UsE8k9iDLQgiWi0ytooU8bNHqpsb4pvEeIof8s_4yGZ_YFxcfw60iy5Kn6JJ/exec",
 
   // Total esperado de votantes
   TOTAL_VOTERS: 5,
