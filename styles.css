@@ -53,6 +53,10 @@ button {
   cursor: pointer;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 code {
   background: rgba(20, 28, 28, 0.08);
   padding: 1px 5px;

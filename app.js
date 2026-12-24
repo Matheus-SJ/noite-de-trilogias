@@ -521,7 +521,9 @@
   function switchResultTab(tab) {
     activeResultTab = tab;
     document.querySelectorAll("[data-result-tab]").forEach((btn) => {
-      btn.classList.toggle("is-active", btn.dataset.resultTab === tab);
+      const isActive = btn.dataset.resultTab === tab;
+      btn.classList.toggle("is-active", isActive);
+      btn.setAttribute("aria-selected", String(isActive));
     });
     $("finalResultsView").hidden = tab !== "final";
     $("preVoteResultsView").hidden = tab !== "prevote";
