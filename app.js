@@ -208,7 +208,7 @@
           ${t.films.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}
         </ul>
         <div class="peewee-callout">
-          <strong>No vídeo (PeeWeeCast):</strong> ${escapeHtml(t.peeweeNote)}
+          <strong>${escapeHtml(t.noteLabel || "No vídeo (PeeWeeCast):")}</strong> ${escapeHtml(t.peeweeNote)}
         </div>
         <div class="seen-row">
           <span class="seen-label">Você já viu?</span>

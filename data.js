@@ -13,9 +13,9 @@ window.APP_CONFIG = {
   SESSION_TITLE: "Noite de Trilogias",
   SESSION_SUBTITLE: "Baseado na Tierlist do PeeWeeCast (Papinho #059) • TOP TRI & TRI LEGAL",
 
-  // IDs das 5 trilogias ativas por padrão (pode trocar por qualquer uma das 10 abaixo
+  // IDs das 5 trilogias ativas por padrão (pode trocar por qualquer uma da lista abaixo
   // ou direto no botão "Escolher as 5 trilogias" no app, que gera um link pronto!)
-  DEFAULT_SELECTED_IDS: ["lotr", "bttf", "darkknight", "godfather", "28days"],
+  DEFAULT_SELECTED_IDS: ["lotr", "bttf", "darkknight", "indianajones", "28days"],
 };
 
 // Todas as 10 trilogias classificadas como TOP TRI ou TRI LEGAL no vídeo
@@ -239,5 +239,28 @@ window.TRILOGIES = [
       "Um fim de semana numa cabana isolada vira caos quando o Livro dos Mortos é lido em voz alta. O azarado Ash Williams evolui de vítima assustada para herói absurdo de motosserra — indo parar até na Idade Média.",
     peeweeNote:
       "Subiu de TRI para TRI LEGAL graças ao 'voto com força' pela criatividade cult e pelo humor maluco do 3º filme.",
+  },
+  {
+    id: "indianajones",
+    title: "Indiana Jones (Trilogia Original)",
+    originalTitle: "Indiana Jones Original Trilogy",
+    tier: "BÔNUS • AVENTURA",
+    tierRank: 11,
+    years: "1981 • 1984 • 1989",
+    genre: "Aventura • Ação",
+    runtime: "~6h 00min",
+    runtimeTag: "curta",
+    vibeTag: "aventura",
+    poster: "assets/posters/indianajones.jpg",
+    films: [
+      "Os Caçadores da Arca Perdida (1981)",
+      "O Templo da Perdição (1984)",
+      "A Última Cruzada (1989)",
+    ],
+    synopsis:
+      "O arqueólogo e aventureiro Indiana Jones cruza selvas, desertos e castelos atrás de relíquias lendárias antes que caiam em mãos erradas — misturando armadilhas, humor afiado, perseguições inesquecíveis e a parceria hilária com o próprio pai.",
+    noteLabel: "Escolha extra do grupo:",
+    peeweeNote:
+      "Clássico máximo de aventura (fora da lista do vídeo) adicionado no lugar de O Poderoso Chefão para trazer mais ritmo e diversão à votação.",
   },
 ];
