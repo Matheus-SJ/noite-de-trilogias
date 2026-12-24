@@ -1,64 +1,41 @@
 (() => {
   "use strict";
 
-  const VIBE_LABELS = {
-    aventura: "Aventura & diversão",
-    epico: "Épico inesquecível",
-    acao: "Ação & suspense",
-    classico: "Clássico, cult ou terror",
-  };
-
-  const TIME_LABELS = {
-    curta: "Rapidinho (até ~6h)",
-    media: "Ritmo médio (~6h a 8h)",
-    longa: "Épico sem pressa (+8h)",
-    qualquer: "Tanto faz o tempo!",
-  };
-
-  const SEEN_LABELS = {
-    vi: "Já vi e gosto",
-    quero: "Quero muito ver",
-    nunca: "Nunca vi",
-  };
-
   const POINTS = [3, 2, 1];
-  const TOTAL_SLIDES = 8; // 0: Início, 1: Pré-voto, 2: Filmes, 3: Clima, 4: Tempo, 5: Pódio, 6: Veto/Recado, 7: Placar
+  const TOTAL_SLIDES = 4; // 0: Início, 1: Deslizar & escolher 5, 2: Votar pódio, 3: Placar
+  const PREVOTE_STORAGE_KEY = "nt_demo_prevotes_all";
 
   const byId = new Map(window.TRILOGIES.map((t) => [t.id, t]));
   const params = new URLSearchParams(window.location.search);
 
-  // Estado global
+  // Estado
   let activeIds = resolveInitialIds();
   let scriptUrl = resolveInitialScriptUrl();
   let currentSlide = 0;
-  let filmIndex = 0;
+  let deckIndex = 0;
+  let deckAnimDir = "";
+  let pickedIds = [];
   let votesCache = [];
   let preVotesCache = [];
-  let pickerSelection = [...activeIds];
-  let preVoteSelection = [];
   let activeResultTab = "final";
-  let cameFromPreVote = false;
-  let autoAdvanceTimer = null;
 
-  // Estado do votante atual
   const draft = {
     name: "",
-    vibe: "",
-    time: "",
-    ranks: [], // [id1, id2, id3]
-    avoid: "",
-    seenMap: {},
+    ranks: [],
     comment: "",
   };
 
   function resolveInitialIds() {
     const raw = params.get("trilogias");
     if (raw) {
-      const parsed = raw
-        .split(",")
-        .map((s) => s.trim())
-        .filter((id) => byId.has(id));
-      const unique = [...new Set(parsed)];
+      const unique = [
+        ...new Set(
+          raw
+            .split(",")
+            .map((s) => s.trim())
+            .filter((id) => byId.has(id))
+        ),
+      ];
       if (unique.length === 5) return unique;
     }
     const defaults = (window.APP_CONFIG.DEFAULT_SELECTED_IDS || []).filter((id) =>
@@ -77,35 +54,23 @@
     return (localStorage.getItem("nt_script_url") || "").trim();
   }
 
-  function getActiveTrilogies() {
-    return activeIds.map((id) => byId.get(id)).filter(Boolean);
+  function isLiveMode() {
+    return Boolean(scriptUrl && scriptUrl.startsWith("https://"));
   }
 
   function getSessionKey() {
     return activeIds.join(",");
   }
 
-  function getLocalStorageKey() {
+  function getVotesStorageKey() {
     return "nt_demo_votes_" + getSessionKey();
   }
 
-  const PREVOTE_STORAGE_KEY = "nt_demo_prevotes_all";
-
-  function isLiveMode() {
-    return Boolean(scriptUrl && scriptUrl.startsWith("https://"));
+  function getActiveTrilogies() {
+    return activeIds.map((id) => byId.get(id)).filter(Boolean);
   }
 
   const $ = (id) => document.getElementById(id);
-
-  function showToast(msg) {
-    const el = $("toast");
-    el.textContent = msg;
-    el.hidden = false;
-    clearTimeout(showToast._timer);
-    showToast._timer = setTimeout(() => {
-      el.hidden = true;
-    }, 2800);
-  }
 
   function escapeHtml(str) {
     return String(str || "")
@@ -115,253 +80,184 @@
       .replace(/"/g, "&quot;");
   }
 
-  function updateModeBadge() {
-    const badge = $("modeBadge");
-    if (isLiveMode()) {
-      badge.textContent = "Planilha ativa";
-      badge.classList.add("is-live");
-    } else {
-      badge.textContent = "Modo teste";
-      badge.classList.remove("is-live");
-    }
-    $("demoBanner").hidden = isLiveMode();
-    $("btnResetDemo").hidden = isLiveMode();
+  function showToast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => {
+      el.hidden = true;
+    }, 2400);
   }
 
-  function getPreVoteTally() {
-    const tally = new Map(window.TRILOGIES.map((t) => [t.id, 0]));
-    for (const pv of preVotesCache) {
-      if (!Array.isArray(pv.picks)) continue;
-      for (const id of pv.picks) {
-        if (tally.has(id)) tally.set(id, tally.get(id) + 1);
-      }
-    }
-    return tally;
-  }
-
-  function getTopFiveFromPreVotes() {
-    const tally = getPreVoteTally();
-    return [...window.TRILOGIES]
-      .sort((a, b) => (tally.get(b.id) || 0) - (tally.get(a.id) || 0) || a.tierRank - b.tierRank)
-      .slice(0, 5)
-      .map((t) => t.id);
-  }
-
-  function goToSlide(index) {
-    if (autoAdvanceTimer) {
-      clearTimeout(autoAdvanceTimer);
-      autoAdvanceTimer = null;
-    }
-    currentSlide = Math.max(0, Math.min(TOTAL_SLIDES - 1, index));
+  function goToSlide(idx) {
+    currentSlide = Math.max(0, Math.min(TOTAL_SLIDES - 1, idx));
 
     document.querySelectorAll(".slide").forEach((s) => {
       s.classList.toggle("is-active", Number(s.dataset.slide) === currentSlide);
     });
 
-    const mapActive = (pillSlide) => {
-      if (currentSlide === 3 || currentSlide === 4) return pillSlide === 3;
-      if (currentSlide === 5 || currentSlide === 6) return pillSlide === 5;
-      return pillSlide === currentSlide;
-    };
-    document.querySelectorAll(".step-pill").forEach((p) => {
-      p.classList.toggle("is-active", mapActive(Number(p.dataset.goto)));
+    document.querySelectorAll(".sdot").forEach((dot) => {
+      const n = Number(dot.dataset.goto);
+      dot.classList.toggle("is-active", n === currentSlide);
+      dot.classList.toggle("is-done", n < currentSlide);
     });
 
-    const pct = ((currentSlide + 1) / TOTAL_SLIDES) * 100;
-    $("progressFill").style.width = `${pct}%`;
-
-    if (currentSlide === 1) renderPreVoteSlide();
-    if (currentSlide === 2) renderShowcase();
-    if (currentSlide === 4) renderRuntimePreview();
-    if (currentSlide === 5) renderVoteSlide();
-    if (currentSlide === 6) renderAvoidSlide();
-    if (currentSlide === 7) loadAndRenderResults();
+    if (currentSlide === 1) renderDeck();
+    if (currentSlide === 2) renderVoteGrid();
+    if (currentSlide === 3) loadAndRenderResults();
 
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // SLIDE 0: Boas-vindas
+  // TELA 1: Início
   function renderWelcome() {
-    const list = getActiveTrilogies();
-    $("welcomePosterStrip").innerHTML = list
-      .map(
-        (t) =>
-          `<img src="${escapeHtml(t.poster)}" alt="Pôster de ${escapeHtml(t.title)}" loading="eager" />`
-      )
-      .join("");
-    $("sessionKicker").textContent = `${window.TRILOGIES.length} trilogias • Pré-votação + Final • ${window.APP_CONFIG.TOTAL_VOTERS || 5} votantes`;
-    $("catalogCountLabel").textContent = String(window.TRILOGIES.length);
+    $("homeVoteCount").textContent = String(votesCache.length);
     document.querySelectorAll(".total-voters-label").forEach((el) => {
       el.textContent = String(window.APP_CONFIG.TOTAL_VOTERS || 5);
     });
-    $("homeVoteCount").textContent = String(votesCache.length);
   }
 
-  // SLIDE 1: Pré-votação (escolha das 5 de todas as 13)
-  function renderPreVoteSlide() {
-    const tally = getPreVoteTally();
-    $("preVoteCountPill").textContent = `${preVoteSelection.length}/5`;
-    $("preVoteGroupMeta").textContent =
-      preVotesCache.length === 1
-        ? "1 pré-voto registrado"
-        : `${preVotesCache.length} pré-votos registrados`;
-    $("btnUseGroupTopFive").hidden = preVotesCache.length === 0;
+  // TELA 2: Card deslizável (apresentação + escolha das 5 no mesmo lugar!)
+  function renderDeck() {
+    const total = window.TRILOGIES.length;
+    if (deckIndex < 0) deckIndex = total - 1;
+    if (deckIndex >= total) deckIndex = 0;
 
-    $("preVoteGrid").innerHTML = window.TRILOGIES.map((t) => {
-      const picked = preVoteSelection.includes(t.id);
-      const count = tally.get(t.id) || 0;
-      return `
-        <button type="button" class="prevote-card ${picked ? "is-picked" : ""}" data-prevote-id="${t.id}">
-          ${picked ? `<span class="check-ribbon" aria-label="Selecionada">✓</span>` : ""}
-          <img src="${escapeHtml(t.poster)}" alt="Pôster de ${escapeHtml(t.title)}" />
-          <span class="prevote-card-title">${escapeHtml(t.title)}</span>
-          <span class="prevote-card-meta">${escapeHtml(t.tier)} • ${escapeHtml(t.runtime)}</span>
-          ${count > 0 ? `<span class="prevote-votes-pill">${count} pré-voto${count > 1 ? "s" : ""}</span>` : ""}
-        </button>
-      `;
-    }).join("");
+    const t = window.TRILOGIES[deckIndex];
+    const isPicked = pickedIds.includes(t.id);
+    const remaining = 5 - pickedIds.length;
 
-    document.querySelectorAll("[data-prevote-id]").forEach((card) => {
-      card.addEventListener("click", () => {
-        const id = card.dataset.prevoteId;
-        const idx = preVoteSelection.indexOf(id);
-        if (idx >= 0) {
-          preVoteSelection.splice(idx, 1);
-        } else if (preVoteSelection.length < 5) {
-          preVoteSelection.push(id);
-        } else {
-          showToast("Você já escolheu 5! Desmarque uma para trocar.");
-        }
-        $("preVoteError").textContent = "";
-        renderPreVoteSlide();
+    $("deckCounter").textContent = `Filme ${deckIndex + 1} de ${total}`;
+    const pill = $("pickedPill");
+    pill.textContent = `${pickedIds.length} / 5`;
+    pill.classList.toggle("is-full", pickedIds.length === 5);
+
+    // Tira das já escolhidas
+    const tray = $("pickedTray");
+    if (pickedIds.length === 0) {
+      tray.innerHTML = `<span class="picked-empty">Suas 5 escolhidas vão aparecer aqui.</span>`;
+    } else {
+      tray.innerHTML = pickedIds
+        .map((id) => {
+          const item = byId.get(id);
+          return `
+            <span class="picked-chip">
+              <img src="${escapeHtml(item.poster)}" alt="" />
+              <span>${escapeHtml(item.title.split("(")[0].trim())}</span>
+              <button type="button" data-unpick-id="${item.id}" aria-label="Remover ${escapeHtml(item.title)}">×</button>
+            </span>
+          `;
+        })
+        .join("");
+      tray.querySelectorAll("[data-unpick-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          pickedIds = pickedIds.filter((x) => x !== btn.dataset.unpickId);
+          renderDeck();
+        });
       });
-    });
-  }
+    }
 
-  // SLIDE 2: Vitrine das 5 trilogias
-  function renderShowcase() {
-    const list = getActiveTrilogies();
-    if (filmIndex >= list.length) filmIndex = 0;
-    const t = list[filmIndex];
+    // Card do filme atual
+    const card = $("swipeCard");
+    card.classList.toggle("is-picked", isPicked);
+    card.classList.remove("slide-left", "slide-right");
+    if (deckAnimDir) {
+      void card.offsetWidth;
+      card.classList.add(deckAnimDir);
+      deckAnimDir = "";
+    }
 
-    $("showcaseCounter").textContent = `${filmIndex + 1} de ${list.length}`;
-
-    $("showcaseTabs").innerHTML = list
-      .map(
-        (item, idx) => `
-          <button type="button" class="showcase-tab ${idx === filmIndex ? "is-active" : ""}" data-film-idx="${idx}" role="tab" aria-selected="${idx === filmIndex}">
-            <img src="${escapeHtml(item.poster)}" alt="" />
-            <span class="showcase-tab-title">${escapeHtml(item.title)}</span>
-          </button>
-        `
-      )
-      .join("");
-
-    const seenVal = draft.seenMap[t.id] || "";
-    $("showcaseCard").innerHTML = `
-      <div class="showcase-poster-wrap">
-        <img class="showcase-poster" src="${escapeHtml(t.poster)}" alt="Pôster oficial de ${escapeHtml(t.title)}" />
-      </div>
-      <div class="showcase-body">
+    card.innerHTML = `
+      <img class="swipe-poster" src="${escapeHtml(t.poster)}" alt="Pôster de ${escapeHtml(t.title)}" />
+      <div class="swipe-body">
         <span class="tier-badge ${t.tier === "TOP TRI" ? "is-top" : ""}">${escapeHtml(t.tier)}</span>
         <h3>${escapeHtml(t.title)}</h3>
-        <p class="orig-title">${escapeHtml(t.originalTitle)} • ${escapeHtml(t.years)}</p>
-        <div class="meta-chips">
-          <span class="meta-chip">🎬 ${escapeHtml(t.genre)}</span>
-          <span class="meta-chip">⏱️ Maratona: ${escapeHtml(t.runtime)}</span>
-        </div>
-        <p class="synopsis-text">${escapeHtml(t.synopsis)}</p>
-        <ul class="films-list">
+        <p class="swipe-meta">${escapeHtml(t.genre)} • ${escapeHtml(t.runtime)} • ${escapeHtml(t.years)}</p>
+        <p class="swipe-synopsis">${escapeHtml(t.synopsis)}</p>
+        <ul class="films-inline">
           ${t.films.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}
         </ul>
-        <div class="peewee-callout">
-          <strong>${escapeHtml(t.noteLabel || "No vídeo (PeeWeeCast):")}</strong> ${escapeHtml(t.peeweeNote)}
-        </div>
-        <div class="seen-row">
-          <span class="seen-label">Você já viu?</span>
-          ${Object.entries(SEEN_LABELS)
-            .map(
-              ([k, label]) => `
-                <button type="button" class="seen-chip ${seenVal === k ? "is-active" : ""}" data-seen-id="${t.id}" data-seen-val="${k}">
-                  ${escapeHtml(label)}
-                </button>
-              `
-            )
-            .join("")}
-        </div>
       </div>
     `;
 
-    $("showcaseDots").innerHTML = list
-      .map(
-        (_, idx) =>
-          `<button type="button" class="dot-ind ${idx === filmIndex ? "is-active" : ""}" data-film-idx="${idx}" aria-label="Ver trilogia ${idx + 1}"></button>`
-      )
-      .join("");
+    // Botão de escolher
+    const likeBtn = $("btnTogglePick");
+    likeBtn.classList.toggle("is-active", isPicked);
+    likeBtn.textContent = isPicked ? "✓ Escolhida (toque para tirar)" : "Quero ver hoje! ♡";
 
-    $("btnPrevFilm").textContent =
-      filmIndex === 0
-        ? cameFromPreVote
-          ? "← Mudar minhas 5"
-          : "← Início"
-        : "← Filme anterior";
-    $("btnNextFilm").textContent =
-      filmIndex === list.length - 1 ? "Ir para as perguntas →" : "Próximo filme →";
-
-    document.querySelectorAll("[data-film-idx]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        filmIndex = Number(btn.dataset.filmIdx);
-        renderShowcase();
-      });
-    });
-
-    document.querySelectorAll("[data-seen-id]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.seenId;
-        const val = btn.dataset.seenVal;
-        draft.seenMap[id] = draft.seenMap[id] === val ? "" : val;
-        renderShowcase();
-      });
-    });
+    // Botão de avançar para votação final
+    const goBtn = $("btnGoFinalVote");
+    goBtn.disabled = pickedIds.length !== 5;
+    $("goFinalLabel").textContent =
+      pickedIds.length === 5
+        ? "Pronto! Ir para meu voto"
+        : `Escolha mais ${remaining} para continuar`;
   }
 
-  // SLIDE 4: Preview de duração
-  function renderRuntimePreview() {
-    const list = [...getActiveTrilogies()].sort((a, b) =>
-      a.runtime.localeCompare(b.runtime)
+  function stepDeck(delta) {
+    deckAnimDir = delta > 0 ? "slide-left" : "slide-right";
+    deckIndex += delta;
+    renderDeck();
+  }
+
+  function toggleCurrentPick() {
+    const t = window.TRILOGIES[deckIndex];
+    const idx = pickedIds.indexOf(t.id);
+    if (idx >= 0) {
+      pickedIds.splice(idx, 1);
+      renderDeck();
+      return;
+    }
+    if (pickedIds.length >= 5) {
+      showToast("Já tem 5 escolhidas! Remova uma acima para trocar.");
+      return;
+    }
+    pickedIds.push(t.id);
+    if (pickedIds.length === 5) {
+      renderDeck();
+      showToast("5 escolhidas! Agora é só ir para seu voto.");
+    } else {
+      // Avança automaticamente para o próximo filme para ficar gostoso de usar!
+      deckAnimDir = "slide-left";
+      deckIndex += 1;
+      renderDeck();
+    }
+  }
+
+  // Suporte a swipe (dedo no celular)
+  function bindSwipeGestures() {
+    const card = $("swipeCard");
+    let startX = 0;
+    let startY = 0;
+
+    card.addEventListener(
+      "touchstart",
+      (e) => {
+        if (!e.touches[0]) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      },
+      { passive: true }
     );
-    $("runtimePreview").innerHTML = list
-      .map(
-        (t) => `
-          <div class="rt-item">
-            <span>${escapeHtml(t.title)}</span>
-            <strong>${escapeHtml(t.runtime)}</strong>
-          </div>
-        `
-      )
-      .join("");
+
+    card.addEventListener(
+      "touchend",
+      (e) => {
+        if (!e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+          stepDeck(dx < 0 ? 1 : -1);
+        }
+      },
+      { passive: true }
+    );
   }
 
-  // SLIDE 5: Votação em pódio 3-2-1
-  function renderVoteSlide() {
+  // TELA 3: Voto final (pódio 3-2-1 nas 5 escolhidas)
+  function renderVoteGrid() {
     const list = getActiveTrilogies();
-
-    $("podiumSlots").innerHTML = [0, 1, 2]
-      .map((slotIdx) => {
-        const tid = draft.ranks[slotIdx];
-        const t = tid ? byId.get(tid) : null;
-        return `
-          <div class="podium-slot ${t ? "is-filled" : ""}">
-            <span class="slot-medal m${slotIdx + 1}">${slotIdx + 1}º</span>
-            <div class="slot-text">
-              <strong>${t ? escapeHtml(t.title) : slotIdx === 0 ? "Escolha sua favorita" : "Opcional"}</strong>
-              <span>${POINTS[slotIdx]} ponto${POINTS[slotIdx] > 1 ? "s" : ""}</span>
-            </div>
-          </div>
-        `;
-      })
-      .join("");
-
     $("voteGrid").innerHTML = list
       .map((t) => {
         const rankIdx = draft.ranks.indexOf(t.id);
@@ -375,75 +271,28 @@
             ${ribbon}
             <img src="${escapeHtml(t.poster)}" alt="Pôster de ${escapeHtml(t.title)}" />
             <span class="vote-card-title">${escapeHtml(t.title)}</span>
-            <span class="vote-card-meta">${escapeHtml(t.tier)} • ${escapeHtml(t.runtime)}</span>
+            <span class="vote-card-meta">${escapeHtml(t.runtime)}</span>
           </button>
         `;
       })
       .join("");
 
-    document.querySelectorAll("[data-vote-id]").forEach((card) => {
-      card.addEventListener("click", () => {
-        const id = card.dataset.voteId;
-        const pos = draft.ranks.indexOf(id);
-        if (pos >= 0) {
-          draft.ranks.splice(pos, 1);
-        } else if (draft.ranks.length < 3) {
-          draft.ranks.push(id);
-        } else {
-          draft.ranks[2] = id;
-        }
-        $("voteError").textContent = "";
-        renderVoteSlide();
-      });
-    });
-  }
-
-  // SLIDE 6: Pergunta 4 (veto/recado)
-  function renderAvoidSlide() {
-    const list = getActiveTrilogies();
-    const firstPick = byId.get(draft.ranks[0]);
-    if (firstPick && draft.vibe) {
-      if (firstPick.vibeTag === draft.vibe) {
-        $("vibeMatchNote").innerHTML = `Boa! Sua escolha nº 1 (<strong>${escapeHtml(firstPick.title)}</strong>) combina certinho com o clima <em>${escapeHtml(VIBE_LABELS[draft.vibe])}</em>. Se quiser, marque alguma para deixar para depois.`;
-      } else {
-        $("vibeMatchNote").innerHTML = `Plot twist! Você marcou clima <em>${escapeHtml(VIBE_LABELS[draft.vibe])}</em>, mas colocou <strong>${escapeHtml(firstPick.title)}</strong> em 1º lugar. Coração falou mais alto!`;
-      }
-    } else {
-      $("vibeMatchNote").textContent =
-        "Opcional! Útil para o grupo saber se todo mundo já viu demais alguma trilogia.";
-    }
-
-    const options = [
-      { id: "nenhuma", label: "Nenhuma, topo qualquer uma!", sub: "Sem restrições hoje" },
-      ...list.map((t) => ({
-        id: t.id,
-        label: t.title,
-        sub: `${t.tier} • Já vi demais ou prefiro outro dia`,
-      })),
-    ];
-
-    $("avoidAnswers").innerHTML = options
-      .map(
-        (opt) => `
-          <button type="button" class="answer-btn ${draft.avoid === opt.id ? "is-selected" : ""}" data-avoid-id="${opt.id}">
-            <span class="answer-label">${escapeHtml(opt.label)}</span>
-            <span class="answer-sub">${escapeHtml(opt.sub)}</span>
-          </button>
-        `
-      )
-      .join("");
-
-    document.querySelectorAll("[data-avoid-id]").forEach((btn) => {
+    $("voteGrid").querySelectorAll("[data-vote-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        draft.avoid = draft.avoid === btn.dataset.avoidId ? "" : btn.dataset.avoidId;
-        renderAvoidSlide();
+        const id = btn.dataset.voteId;
+        const pos = draft.ranks.indexOf(id);
+        if (pos >= 0) draft.ranks.splice(pos, 1);
+        else if (draft.ranks.length < 3) draft.ranks.push(id);
+        else draft.ranks[2] = id;
+        $("voteError").textContent = "";
+        renderVoteGrid();
       });
     });
 
     $("commentInput").value = draft.comment;
   }
 
-  // PERSISTÊNCIA (Google Apps Script ou Modo Teste local)
+  // PERSISTÊNCIA (Google Sheets ou Modo Teste local)
   async function fetchAllData() {
     if (isLiveMode()) {
       const url = `${scriptUrl}?session=${encodeURIComponent(getSessionKey())}&t=${Date.now()}`;
@@ -452,10 +301,10 @@
       if (!data.ok) throw new Error(data.error || "Erro ao ler planilha");
       votesCache = Array.isArray(data.votes) ? data.votes : [];
       preVotesCache = Array.isArray(data.preVotes) ? data.preVotes : [];
-      return { votes: votesCache, preVotes: preVotesCache };
+      return;
     }
     try {
-      votesCache = JSON.parse(localStorage.getItem(getLocalStorageKey()) || "[]");
+      votesCache = JSON.parse(localStorage.getItem(getVotesStorageKey()) || "[]");
     } catch {
       votesCache = [];
     }
@@ -464,7 +313,6 @@
     } catch {
       preVotesCache = [];
     }
-    return { votes: votesCache, preVotes: preVotesCache };
   }
 
   async function savePreVote(name, picks) {
@@ -475,23 +323,16 @@
         body: JSON.stringify({ action: "prevote", name, picks }),
       });
       const data = await res.json();
-      if (!data.ok) throw new Error(data.error || "Erro ao salvar pré-voto");
-      // Atualiza cache local imediato
-      const norm = name.trim().toLowerCase();
-      const idx = preVotesCache.findIndex((p) => p.name.trim().toLowerCase() === norm);
-      const entry = { name, picks, timestamp: new Date().toISOString() };
-      if (idx >= 0) preVotesCache[idx] = entry;
-      else preVotesCache.push(entry);
+      if (!data.ok) throw new Error(data.error || "Erro ao salvar escolhas");
       return data;
     }
-
     const norm = name.trim().toLowerCase();
     const idx = preVotesCache.findIndex((p) => p.name.trim().toLowerCase() === norm);
     const entry = { name, picks, timestamp: new Date().toISOString() };
     if (idx >= 0) preVotesCache[idx] = entry;
     else preVotesCache.push(entry);
     localStorage.setItem(PREVOTE_STORAGE_KEY, JSON.stringify(preVotesCache));
-    return { ok: true, updated: idx >= 0 };
+    return { ok: true };
   }
 
   async function saveVote(payload) {
@@ -505,126 +346,82 @@
       if (!data.ok) throw new Error(data.error || "Erro ao salvar voto");
       return data;
     }
-
-    const { votes } = await fetchAllData();
+    const list = await fetchVotesOnlyLocal();
     const norm = payload.name.trim().toLowerCase();
-    const idx = votes.findIndex((v) => v.name.trim().toLowerCase() === norm);
+    const idx = list.findIndex((v) => v.name.trim().toLowerCase() === norm);
     const entry = { ...payload, timestamp: new Date().toISOString() };
-    if (idx >= 0) votes[idx] = entry;
-    else votes.push(entry);
-    localStorage.setItem(getLocalStorageKey(), JSON.stringify(votes));
-    votesCache = votes;
-    return { ok: true, updated: idx >= 0 };
+    if (idx >= 0) list[idx] = entry;
+    else list.push(entry);
+    localStorage.setItem(getVotesStorageKey(), JSON.stringify(list));
+    votesCache = list;
+    return { ok: true };
   }
 
-  // SLIDE 7: Placar (Final + Pré-votação)
+  function fetchVotesOnlyLocal() {
+    try {
+      return Promise.resolve(
+        JSON.parse(localStorage.getItem(getVotesStorageKey()) || "[]")
+      );
+    } catch {
+      return Promise.resolve([]);
+    }
+  }
+
+  // TELA 4: Placar limpo
   function switchResultTab(tab) {
     activeResultTab = tab;
     document.querySelectorAll("[data-result-tab]").forEach((btn) => {
-      const isActive = btn.dataset.resultTab === tab;
-      btn.classList.toggle("is-active", isActive);
-      btn.setAttribute("aria-selected", String(isActive));
+      const active = btn.dataset.resultTab === tab;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
     });
     $("finalResultsView").hidden = tab !== "final";
     $("preVoteResultsView").hidden = tab !== "prevote";
   }
 
-  function renderPreVoteResults() {
-    const tally = getPreVoteTally();
-    const maxCount = Math.max(1, ...tally.values());
-    const ranking = [...window.TRILOGIES]
-      .map((t) => ({ t, count: tally.get(t.id) || 0 }))
-      .sort((a, b) => b.count - a.count || a.t.tierRank - b.t.tierRank);
-
-    $("preVoteTabCount").textContent = String(preVotesCache.length);
-    $("preVoteResultsSummary").textContent =
-      preVotesCache.length === 0
-        ? "Ninguém enviou pré-voto ainda. Vá na aba Pré-voto para começar!"
-        : `${preVotesCache.length} pessoa(s) já escolheram suas 5 favoritas da lista completa.`;
-
-    $("btnApplyTopFiveFromResults").disabled = preVotesCache.length === 0;
-
-    $("preVoteRankingPanel").innerHTML = ranking
-      .map((item, idx) => {
-        const pct = item.count > 0 ? Math.round((item.count / maxCount) * 100) : 0;
-        const inTop5 = idx < 5 && item.count > 0;
-        return `
-          <div class="result-row ${inTop5 ? "is-winner" : ""}">
-            <div class="result-pos">${idx + 1}º</div>
-            <img src="${escapeHtml(item.t.poster)}" alt="Pôster de ${escapeHtml(item.t.title)}" />
-            <div class="result-info">
-              <h3>${escapeHtml(item.t.title)} ${inTop5 ? `<span class="winner-tag">Top 5</span>` : ""}</h3>
-              <div class="bar-track">
-                <div class="bar-fill" style="width:${pct}%"></div>
-              </div>
-              <div class="result-breakdown">${escapeHtml(item.t.tier)} • ${escapeHtml(item.t.genre)} • ${escapeHtml(item.t.runtime)}</div>
-            </div>
-            <div class="result-points">
-              <strong>${item.count}</strong>
-              <span>voto${item.count === 1 ? "" : "s"}</span>
-            </div>
-          </div>
-        `;
-      })
-      .join("");
-
-    $("preVoterChips").innerHTML = preVotesCache.length
-      ? preVotesCache
-          .map((p) => `<span class="voter-chip">✓ ${escapeHtml(p.name)}</span>`)
-          .join("")
-      : `<span class="insight-sub">Nenhum pré-voto ainda.</span>`;
-  }
-
   async function loadAndRenderResults() {
-    $("resultsSummaryText").textContent = "Atualizando votos...";
+    $("resultsSummaryText").textContent = "Atualizando...";
     try {
       await fetchAllData();
     } catch (err) {
       $("resultsSummaryText").textContent =
-        "Não foi possível conectar na Planilha Google agora. Confira a URL nas configurações.";
-      $("rankingPanel").innerHTML = `<div class="empty-state"><p>${escapeHtml(err.message)}</p></div>`;
+        "Erro ao conectar na planilha. Confira a URL no ícone ⚙️.";
+      $("rankingPanel").innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
       return;
     }
 
     const totalExpected = window.APP_CONFIG.TOTAL_VOTERS || 5;
     const list = getActiveTrilogies();
-    const votes = votesCache;
-
-    $("homeVoteCount").textContent = String(votes.length);
+    $("homeVoteCount").textContent = String(votesCache.length);
+    $("subtleModeNote").hidden = isLiveMode();
     $("resultsStatusKicker").textContent = isLiveMode()
-      ? "Planilha Google conectada"
-      : "Placar de teste local";
+      ? "Placar ao vivo"
+      : "Placar de teste";
 
-    if (votes.length === 0) {
-      $("resultsSummaryText").textContent = `0 de ${totalExpected} votos na final ainda. Seja o primeiro a votar!`;
-    } else if (votes.length < totalExpected) {
-      $("resultsSummaryText").textContent = `${votes.length} de ${totalExpected} votos computados — faltam ${totalExpected - votes.length}.`;
-    } else {
-      $("resultsSummaryText").textContent = `Todos os ${votes.length} votos recebidos! Confira a trilogia vencedora:`;
-    }
+    $("resultsHeading").innerHTML = draft.name
+      ? `Valeu, <span>${escapeHtml(draft.name)}</span>!`
+      : `Placar da <span>votação</span>`;
 
+    $("resultsSummaryText").textContent =
+      votesCache.length === 0
+        ? `0 de ${totalExpected} votos ainda.`
+        : votesCache.length < totalExpected
+        ? `${votesCache.length} de ${totalExpected} votos recebidos.`
+        : `Todos os ${votesCache.length} votos recebidos!`;
+
+    // Votação final
     const scores = new Map(
-      list.map((t) => [t.id, { t, pts: 0, first: 0, second: 0, third: 0, avoids: 0 }])
+      list.map((t) => [t.id, { t, pts: 0, first: 0, second: 0, third: 0 }])
     );
-    const vibeCount = {};
-    const timeCount = {};
-
-    for (const v of votes) {
-      if (v.vibe) vibeCount[v.vibe] = (vibeCount[v.vibe] || 0) + 1;
-      if (v.time) timeCount[v.time] = (timeCount[v.time] || 0) + 1;
-      if (Array.isArray(v.ranks)) {
-        v.ranks.forEach((tid, idx) => {
-          const item = scores.get(tid);
-          if (!item || idx > 2) return;
-          item.pts += POINTS[idx];
-          if (idx === 0) item.first += 1;
-          if (idx === 1) item.second += 1;
-          if (idx === 2) item.third += 1;
-        });
-      }
-      if (v.avoid && scores.has(v.avoid)) {
-        scores.get(v.avoid).avoids += 1;
-      }
+    for (const v of votesCache) {
+      (v.ranks || []).forEach((tid, idx) => {
+        const item = scores.get(tid);
+        if (!item || idx > 2) return;
+        item.pts += POINTS[idx];
+        if (idx === 0) item.first += 1;
+        if (idx === 1) item.second += 1;
+        if (idx === 2) item.third += 1;
+      });
     }
 
     const ranking = [...scores.values()].sort(
@@ -632,36 +429,19 @@
     );
     const maxPts = Math.max(1, ranking[0]?.pts || 0);
     const topPts = ranking[0]?.pts || 0;
-    const isTie =
-      topPts > 0 &&
-      ranking.length > 1 &&
-      ranking[1].pts === topPts &&
-      ranking[1].first === ranking[0].first;
 
     $("rankingPanel").innerHTML = ranking
       .map((item, idx) => {
         const pct = topPts > 0 ? Math.round((item.pts / maxPts) * 100) : 0;
-        const isWinner = topPts > 0 && idx === 0 && !isTie;
-        const isTiedTop = isTie && item.pts === topPts && item.first === ranking[0].first;
-        const badge = isWinner
-          ? `<span class="winner-tag">Vencedora</span>`
-          : isTiedTop
-          ? `<span class="winner-tag">Empate no topo</span>`
-          : "";
+        const win = topPts > 0 && idx === 0;
         return `
-          <div class="result-row ${isWinner || isTiedTop ? "is-winner" : ""}">
+          <div class="result-row ${win ? "is-winner" : ""}">
             <div class="result-pos">${idx + 1}º</div>
             <img src="${escapeHtml(item.t.poster)}" alt="Pôster de ${escapeHtml(item.t.title)}" />
             <div class="result-info">
-              <h3>${escapeHtml(item.t.title)} ${badge}</h3>
-              <div class="bar-track">
-                <div class="bar-fill" style="width:${pct}%"></div>
-              </div>
-              <div class="result-breakdown">
-                1º: ${item.first} • 2º: ${item.second} • 3º: ${item.third}${
-                  item.avoids > 0 ? ` • Preferem adiar: ${item.avoids}` : ""
-                }
-              </div>
+              <h3>${escapeHtml(item.t.title)} ${win ? `<span class="winner-tag">Vencendo</span>` : ""}</h3>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+              <div class="result-breakdown">1º: ${item.first} • 2º: ${item.second} • 3º: ${item.third}</div>
             </div>
             <div class="result-points">
               <strong>${item.pts}</strong>
@@ -672,126 +452,80 @@
       })
       .join("");
 
-    $("voterChips").innerHTML = votes.length
-      ? votes
-          .map((v) => `<span class="voter-chip">✓ ${escapeHtml(v.name)}</span>`)
-          .join("")
-      : `<span class="insight-sub">Ninguém votou ainda.</span>`;
+    $("voterChips").innerHTML = votesCache
+      .map((v) => `<span class="voter-chip">✓ ${escapeHtml(v.name)}</span>`)
+      .join("");
 
-    $("remainingVotersText").textContent =
-      votes.length < totalExpected
-        ? `Aguardando mais ${totalExpected - votes.length} pessoa(s).`
-        : "Votação completa!";
+    const comments = votesCache
+      .filter((v) => v.comment)
+      .map((v) => `<li><strong>${escapeHtml(v.name)}:</strong> “${escapeHtml(v.comment)}”</li>`);
+    $("commentList").hidden = comments.length === 0;
+    $("commentList").innerHTML = comments.join("");
 
-    const topVibe = Object.entries(vibeCount).sort((a, b) => b[1] - a[1])[0];
-    const topTime = Object.entries(timeCount).sort((a, b) => b[1] - a[1])[0];
-    $("topVibeText").textContent = topVibe
-      ? `${VIBE_LABELS[topVibe[0]] || topVibe[0]} (${topVibe[1]})`
-      : "Aguardando votos";
-    $("topTimeText").textContent = topTime
-      ? `Tempo: ${TIME_LABELS[topTime[0]] || topTime[0]}`
-      : "Sem preferência de duração ainda.";
+    // Ranking pré-escolhas (13)
+    const tally = new Map(window.TRILOGIES.map((t) => [t.id, 0]));
+    for (const pv of preVotesCache) {
+      for (const id of pv.picks || []) {
+        if (tally.has(id)) tally.set(id, tally.get(id) + 1);
+      }
+    }
+    const maxPre = Math.max(1, ...tally.values());
+    const preRank = [...window.TRILOGIES]
+      .map((t) => ({ t, count: tally.get(t.id) || 0 }))
+      .sort((a, b) => b.count - a.count || a.t.tierRank - b.t.tierRank);
 
-    const notes = votes
-      .filter((v) => v.comment || (v.avoid && v.avoid !== "nenhuma"))
-      .map((v) => {
-        const parts = [];
-        if (v.avoid && v.avoid !== "nenhuma" && byId.has(v.avoid)) {
-          parts.push(`prefere adiar ${byId.get(v.avoid).title}`);
-        }
-        if (v.comment) parts.push(`“${v.comment}”`);
-        return `<li><strong>${escapeHtml(v.name)}:</strong> ${escapeHtml(parts.join(" — "))}</li>`;
-      });
+    $("preVoteTabCount").textContent = String(preVotesCache.length);
+    $("preVoteRankingPanel").innerHTML = preRank
+      .map((item, idx) => {
+        const pct = item.count > 0 ? Math.round((item.count / maxPre) * 100) : 0;
+        const inTop = idx < 5 && item.count > 0;
+        return `
+          <div class="result-row ${inTop ? "is-winner" : ""}">
+            <div class="result-pos">${idx + 1}º</div>
+            <img src="${escapeHtml(item.t.poster)}" alt="Pôster de ${escapeHtml(item.t.title)}" />
+            <div class="result-info">
+              <h3>${escapeHtml(item.t.title)} ${inTop ? `<span class="winner-tag">Top 5</span>` : ""}</h3>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+              <div class="result-breakdown">${escapeHtml(item.t.genre)} • ${escapeHtml(item.t.runtime)}</div>
+            </div>
+            <div class="result-points">
+              <strong>${item.count}</strong>
+              <span>voto${item.count === 1 ? "" : "s"}</span>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
 
-    $("commentsCard").hidden = notes.length === 0;
-    $("commentList").innerHTML = notes.join("");
+    $("preVoterChips").innerHTML = preVotesCache
+      .map((p) => `<span class="voter-chip">✓ ${escapeHtml(p.name)}</span>`)
+      .join("");
 
-    renderPreVoteResults();
     switchResultTab(activeResultTab);
   }
 
-  // MODAL DE CONFIGURAÇÃO
-  function buildShareUrl(ids, urlValue) {
+  function buildShareUrl() {
     const u = new URL(window.location.href);
-    u.searchParams.set("trilogias", ids.join(","));
+    u.searchParams.set("trilogias", activeIds.join(","));
     const cfgUrl = (window.APP_CONFIG.SCRIPT_URL || "").trim();
-    if (urlValue && urlValue !== cfgUrl) {
-      u.searchParams.set("api", urlValue);
-    } else {
-      u.searchParams.delete("api");
-    }
+    if (scriptUrl && scriptUrl !== cfgUrl) u.searchParams.set("api", scriptUrl);
+    else u.searchParams.delete("api");
     return u.toString();
-  }
-
-  function renderPickerGrid() {
-    $("selectedCountPill").textContent = `${pickerSelection.length}/5`;
-    $("trilogyPickerGrid").innerHTML = window.TRILOGIES.map((t) => {
-      const picked = pickerSelection.includes(t.id);
-      return `
-        <button type="button" class="picker-item ${picked ? "is-picked" : ""}" data-pick-id="${t.id}">
-          <img src="${escapeHtml(t.poster)}" alt="" />
-          <div>
-            <strong>${escapeHtml(t.title)}</strong>
-            <span>${escapeHtml(t.tier)} • ${escapeHtml(t.genre)}</span>
-          </div>
-        </button>
-      `;
-    }).join("");
-
-    $("shareUrlPreview").value = buildShareUrl(
-      pickerSelection.length === 5 ? pickerSelection : activeIds,
-      $("scriptUrlInput").value.trim()
-    );
-
-    document.querySelectorAll("[data-pick-id]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.pickId;
-        const idx = pickerSelection.indexOf(id);
-        if (idx >= 0) {
-          pickerSelection.splice(idx, 1);
-        } else if (pickerSelection.length < 5) {
-          pickerSelection.push(id);
-        } else {
-          showToast("Desmarque uma antes para escolher exatamente 5.");
-        }
-        renderPickerGrid();
-      });
-    });
-  }
-
-  function openSettings() {
-    pickerSelection = [...activeIds];
-    $("scriptUrlInput").value = scriptUrl;
-    $("settingsModal").hidden = false;
-    renderPickerGrid();
-  }
-
-  function closeSettings() {
-    $("settingsModal").hidden = true;
   }
 
   async function copyText(text) {
     try {
       await navigator.clipboard.writeText(text);
-      showToast("Link copiado! Agora é só mandar no grupo.");
+      showToast("Link copiado! Só mandar no grupo.");
     } catch {
-      showToast("Selecione e copie o link manualmente.");
+      showToast("Copie o link manualmente.");
     }
-  }
-
-  function applyFiveFinalists(ids, silent) {
-    activeIds = [...ids];
-    draft.ranks = draft.ranks.filter((id) => activeIds.includes(id));
-    filmIndex = 0;
-    window.history.replaceState({}, "", buildShareUrl(activeIds, scriptUrl));
-    renderWelcome();
-    if (!silent) showToast("As 5 trilogias finalistas foram atualizadas!");
   }
 
   function requireName() {
     const name = $("voterNameInput").value.trim() || draft.name;
     if (!name) {
-      $("nameError").textContent = "Digite seu nome antes de começar 😉";
+      $("nameError").textContent = "Digite seu nome para começar 😉";
       goToSlide(0);
       $("voterNameInput").focus();
       return "";
@@ -801,228 +535,131 @@
     return name;
   }
 
-  // EVENTOS
   function bindEvents() {
     $("btnHome").addEventListener("click", () => goToSlide(0));
     $("btnJumpResults").addEventListener("click", () => {
       activeResultTab = "final";
-      goToSlide(7);
+      goToSlide(3);
     });
-    $("btnQuickPick").addEventListener("click", openSettings);
-    $("btnOpenSettings").addEventListener("click", openSettings);
-    $("btnOpenSettingsFromBanner").addEventListener("click", openSettings);
-    $("btnCloseSettings").addEventListener("click", closeSettings);
-    $("btnCancelSettings").addEventListener("click", closeSettings);
 
-    document.querySelectorAll("[data-goto]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        goToSlide(Number(btn.dataset.goto));
+    document.querySelectorAll(".sdot").forEach((dot) => {
+      dot.addEventListener("click", () => {
+        const target = Number(dot.dataset.goto);
+        if (target === 2 && pickedIds.length !== 5 && draft.ranks.length === 0) {
+          goToSlide(1);
+          showToast("Escolha 5 filmes primeiro!");
+          return;
+        }
+        goToSlide(target);
       });
     });
 
-    document.querySelectorAll("[data-result-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => switchResultTab(btn.dataset.resultTab));
-    });
-
-    $("btnStartPreVote").addEventListener("click", () => {
+    $("btnStart").addEventListener("click", () => {
       if (!requireName()) return;
+      deckIndex = 0;
       goToSlide(1);
     });
 
-    $("btnStartDirect").addEventListener("click", () => {
-      if (!requireName()) return;
-      cameFromPreVote = false;
-      filmIndex = 0;
-      goToSlide(2);
-    });
-
     $("voterNameInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") $("btnStartPreVote").click();
+      if (e.key === "Enter") $("btnStart").click();
     });
 
-    // Pré-votação ações
-    $("btnUseDefaultFive").addEventListener("click", () => {
-      preVoteSelection = [...resolveInitialIds()];
-      $("preVoteError").textContent = "";
-      renderPreVoteSlide();
+    // Deck
+    $("btnDeckPrev").addEventListener("click", () => stepDeck(-1));
+    $("btnDeckNext").addEventListener("click", () => stepDeck(1));
+    $("btnSkipCard").addEventListener("click", () => stepDeck(1));
+    $("btnTogglePick").addEventListener("click", toggleCurrentPick);
+
+    document.addEventListener("keydown", (e) => {
+      if (currentSlide !== 1 || !$("settingsModal").hidden) return;
+      if (e.key === "ArrowRight") stepDeck(1);
+      if (e.key === "ArrowLeft") stepDeck(-1);
     });
 
-    $("btnUseGroupTopFive").addEventListener("click", () => {
-      preVoteSelection = getTopFiveFromPreVotes();
-      $("preVoteError").textContent = "";
-      renderPreVoteSlide();
-      showToast("Top 5 do grupo selecionado!");
-    });
-
-    $("btnClearPreVote").addEventListener("click", () => {
-      preVoteSelection = [];
-      renderPreVoteSlide();
-    });
-
-    $("btnViewPreVoteRanking").addEventListener("click", () => {
-      activeResultTab = "prevote";
-      goToSlide(7);
-    });
-
-    $("btnConfirmPreVote").addEventListener("click", async () => {
+    $("btnGoFinalVote").addEventListener("click", async () => {
       const name = requireName();
-      if (!name) return;
-      if (preVoteSelection.length !== 5) {
-        $("preVoteError").textContent = `Selecione exatamente 5 trilogias (faltam ${5 - preVoteSelection.length}).`;
-        return;
-      }
-      $("preVoteError").textContent = "";
-      const btn = $("btnConfirmPreVote");
-      const label = $("confirmPreVoteLabel");
+      if (!name || pickedIds.length !== 5) return;
+      const btn = $("btnGoFinalVote");
       btn.disabled = true;
-      label.textContent = "Salvando...";
+      $("goFinalLabel").textContent = "Salvando...";
       try {
-        await savePreVote(name, [...preVoteSelection]);
-        applyFiveFinalists(preVoteSelection, true);
-        cameFromPreVote = true;
-        showToast(`Pré-voto de ${name} salvo! Agora conheça suas 5 escolhas.`);
+        await savePreVote(name, [...pickedIds]);
+        activeIds = [...pickedIds];
+        draft.ranks = draft.ranks.filter((id) => activeIds.includes(id));
+        window.history.replaceState({}, "", buildShareUrl());
         goToSlide(2);
       } catch (err) {
-        showToast("Erro ao salvar pré-voto: " + err.message);
+        showToast("Erro ao salvar: " + err.message);
       } finally {
-        btn.disabled = false;
-        label.textContent = "Confirmar 5 e seguir";
+        btn.disabled = pickedIds.length !== 5;
+        $("goFinalLabel").textContent =
+          pickedIds.length === 5
+            ? "Pronto! Ir para meu voto"
+            : `Escolha mais ${5 - pickedIds.length} para continuar`;
       }
     });
 
-    $("btnApplyTopFiveFromResults").addEventListener("click", () => {
-      if (preVotesCache.length === 0) return;
-      const top5 = getTopFiveFromPreVotes();
-      applyFiveFinalists(top5, false);
-      activeResultTab = "final";
-      loadAndRenderResults();
-    });
-
-    // Vitrine
-    $("btnPrevFilm").addEventListener("click", () => {
-      if (filmIndex === 0) goToSlide(cameFromPreVote ? 1 : 0);
-      else {
-        filmIndex -= 1;
-        renderShowcase();
-      }
-    });
-
-    $("btnNextFilm").addEventListener("click", () => {
-      const list = getActiveTrilogies();
-      if (filmIndex < list.length - 1) {
-        filmIndex += 1;
-        renderShowcase();
-      } else {
-        goToSlide(3);
-      }
-    });
-
-    // Pergunta 1 (Vibe)
-    document.querySelectorAll("#vibeAnswers .answer-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        draft.vibe = btn.dataset.vibe;
-        document
-          .querySelectorAll("#vibeAnswers .answer-btn")
-          .forEach((b) => b.classList.toggle("is-selected", b === btn));
-        if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
-        autoAdvanceTimer = setTimeout(() => goToSlide(4), 180);
-      });
-    });
-
-    // Pergunta 2 (Tempo)
-    document.querySelectorAll("#timeAnswers .answer-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        draft.time = btn.dataset.time;
-        document
-          .querySelectorAll("#timeAnswers .answer-btn")
-          .forEach((b) => b.classList.toggle("is-selected", b === btn));
-        if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
-        autoAdvanceTimer = setTimeout(() => goToSlide(5), 180);
-      });
-    });
-
+    // Voto final
     $("btnClearPodium").addEventListener("click", () => {
       draft.ranks = [];
-      renderVoteSlide();
+      renderVoteGrid();
     });
 
-    $("btnVoteNext").addEventListener("click", () => {
-      if (!draft.ranks[0]) {
-        $("voteError").textContent = "Escolha pelo menos a sua trilogia nº 1!";
-        return;
-      }
-      $("voteError").textContent = "";
-      goToSlide(6);
-    });
+    $("btnBackToDeck").addEventListener("click", () => goToSlide(1));
 
     $("btnSubmitVote").addEventListener("click", async () => {
       const name = requireName();
       if (!name) return;
       if (!draft.ranks[0]) {
-        showToast("Escolha pelo menos seu 1º lugar!");
-        goToSlide(5);
+        $("voteError").textContent = "Toque na sua trilogia favorita (1º lugar)!";
         return;
       }
-
       draft.comment = $("commentInput").value.trim();
       const btn = $("btnSubmitVote");
-      const label = $("submitBtnLabel");
       btn.disabled = true;
-      label.textContent = "Enviando voto...";
-
+      $("submitBtnLabel").textContent = "Enviando...";
       try {
-        const res = await saveVote({
+        await saveVote({
           name,
           sessionKey: getSessionKey(),
-          vibe: draft.vibe,
-          time: draft.time,
+          vibe: "",
+          time: "",
           ranks: [...draft.ranks],
-          avoid: draft.avoid,
-          seenMap: { ...draft.seenMap },
+          avoid: "",
+          seenMap: {},
           comment: draft.comment,
         });
-        showToast(
-          res.updated ? `Voto de ${name} atualizado!` : `Voto de ${name} registrado!`
-        );
+        showToast("Voto registrado!");
         activeResultTab = "final";
-        goToSlide(7);
+        goToSlide(3);
       } catch (err) {
-        showToast("Erro ao salvar: " + err.message);
+        showToast("Erro ao enviar: " + err.message);
       } finally {
         btn.disabled = false;
-        label.textContent = "Confirmar meu voto";
+        $("submitBtnLabel").textContent = "Enviar meu voto";
       }
     });
 
-    $("btnRefreshResults").addEventListener("click", () => {
-      loadAndRenderResults();
-      showToast("Placar atualizado!");
+    // Placar
+    document.querySelectorAll("[data-result-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchResultTab(btn.dataset.resultTab));
     });
 
-    $("btnShareLink").addEventListener("click", () => {
-      copyText(buildShareUrl(activeIds, scriptUrl));
-    });
+    $("btnShareLink").addEventListener("click", () => copyText(buildShareUrl()));
 
     $("btnVoteAgain").addEventListener("click", () => {
       draft.name = "";
-      draft.vibe = "";
-      draft.time = "";
       draft.ranks = [];
-      draft.avoid = "";
-      draft.seenMap = {};
       draft.comment = "";
-      preVoteSelection = [];
-      cameFromPreVote = false;
+      pickedIds = [];
+      deckIndex = 0;
       $("voterNameInput").value = "";
-      document
-        .querySelectorAll(".answer-btn.is-selected")
-        .forEach((b) => b.classList.remove("is-selected"));
       goToSlide(0);
     });
 
     $("btnResetDemo").addEventListener("click", () => {
-      if (confirm("Apagar todos os votos e pré-votos de teste salvos neste navegador?")) {
-        localStorage.removeItem(getLocalStorageKey());
+      if (confirm("Limpar votos de teste salvos neste navegador?")) {
+        localStorage.removeItem(getVotesStorageKey());
         localStorage.removeItem(PREVOTE_STORAGE_KEY);
         votesCache = [];
         preVotesCache = [];
@@ -1031,47 +668,38 @@
       }
     });
 
-    $("scriptUrlInput").addEventListener("input", () => {
-      $("shareUrlPreview").value = buildShareUrl(
-        pickerSelection.length === 5 ? pickerSelection : activeIds,
-        $("scriptUrlInput").value.trim()
-      );
+    // Modal do organizador
+    $("btnOpenSettings").addEventListener("click", () => {
+      $("scriptUrlInput").value = scriptUrl;
+      $("shareUrlPreview").value = buildShareUrl();
+      $("settingsModal").hidden = false;
     });
-
-    $("btnCopyCustomUrl").addEventListener("click", () => {
-      copyText($("shareUrlPreview").value);
-    });
-
-    $("btnSaveSettings").addEventListener("click", () => {
-      if (pickerSelection.length !== 5) {
-        showToast("Selecione exatamente 5 trilogias para continuar.");
-        return;
-      }
-      const nextUrl = $("scriptUrlInput").value.trim();
-      scriptUrl = nextUrl;
-      if (nextUrl) localStorage.setItem("nt_script_url", nextUrl);
-      else localStorage.removeItem("nt_script_url");
-
-      applyFiveFinalists(pickerSelection, true);
-      updateModeBadge();
-      closeSettings();
-      showToast("Configurações aplicadas!");
-      if (currentSlide === 2) renderShowcase();
-      if (currentSlide === 5) renderVoteSlide();
-      if (currentSlide === 7) loadAndRenderResults();
-    });
-
+    const closeModal = () => {
+      $("settingsModal").hidden = true;
+    };
+    $("btnCloseSettings").addEventListener("click", closeModal);
+    $("btnCancelSettings").addEventListener("click", closeModal);
     $("settingsModal").addEventListener("click", (e) => {
-      if (e.target === $("settingsModal")) closeSettings();
+      if (e.target === $("settingsModal")) closeModal();
+    });
+    $("btnCopyCustomUrl").addEventListener("click", () =>
+      copyText($("shareUrlPreview").value)
+    );
+    $("btnSaveSettings").addEventListener("click", () => {
+      scriptUrl = $("scriptUrlInput").value.trim();
+      if (scriptUrl) localStorage.setItem("nt_script_url", scriptUrl);
+      else localStorage.removeItem("nt_script_url");
+      window.history.replaceState({}, "", buildShareUrl());
+      $("shareUrlPreview").value = buildShareUrl();
+      closeModal();
+      showToast("Salvo!");
+      if (currentSlide === 3) loadAndRenderResults();
     });
   }
 
-  // Inicialização
-  updateModeBadge();
+  bindSwipeGestures();
   bindEvents();
   fetchAllData()
     .catch(() => {})
-    .finally(() => {
-      renderWelcome();
-    });
+    .finally(renderWelcome);
 })();
