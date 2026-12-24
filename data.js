@@ -263,4 +263,49 @@ window.TRILOGIES = [
     peeweeNote:
       "Clássico máximo de aventura (fora da lista do vídeo) adicionado no lugar de O Poderoso Chefão para trazer mais ritmo e diversão à votação.",
   },
+  {
+    id: "madmax",
+    title: "Mad Max (Trilogia Original)",
+    originalTitle: "Mad Max Original Trilogy",
+    tier: "TRI MEIA BOCA",
+    tierRank: 12,
+    years: "1979 • 1981 • 1985",
+    genre: "Ação • Pós-apocalíptico",
+    runtime: "~4h 55min",
+    runtimeTag: "curta",
+    vibeTag: "acao",
+    poster: "assets/posters/madmax.jpg",
+    films: [
+      "Mad Max (1979)",
+      "Mad Max 2: A Caçada Continua (1981)",
+      "Mad Max: Além da Cúpula do Trovão (1985)",
+    ],
+    synopsis:
+      "Num futuro australiano árido e sem lei, o ex-policial Max Rockatansky cruza estradas devastadas fugindo do passado e enfrentando gangues motorizadas, lutas por combustível e cidades improváveis no deserto.",
+    peeweeNote:
+      "Adicionada como opção extra no seletor: no vídeo ficou em TRI MEIA BOCA porque compararam muito com Estrada da Fúria (2015), embora o 2º filme tenha sido bastante elogiado.",
+  },
+  {
+    id: "matrix",
+    title: "Matrix (Trilogia Original)",
+    originalTitle: "The Matrix Trilogy",
+    tier: "BÔNUS • SCI-FI",
+    tierRank: 13,
+    years: "1999 • 2003 • 2003",
+    genre: "Ficção Científica • Ação",
+    runtime: "~6h 43min",
+    runtimeTag: "media",
+    vibeTag: "acao",
+    poster: "assets/posters/matrix.png",
+    films: [
+      "Matrix (1999)",
+      "Matrix Reloaded (2003)",
+      "Matrix Revolutions (2003)",
+    ],
+    synopsis:
+      "O hacker Neo descobre que a realidade conhecida é uma simulação criada por máquinas para controlar a humanidade. Ao lado de Morpheus e Trinity, ele precisa escolher entre a ilusão confortável ou lutar pela liberdade do mundo real.",
+    noteLabel: "Escolha extra do grupo:",
+    peeweeNote:
+      "Clássico divisor de águas da ficção científica e da ação (fora da lista do vídeo), adicionado ao seletor para quem quiser votar em sci-fi.",
+  },
 ];
