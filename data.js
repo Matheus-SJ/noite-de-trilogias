@@ -15,7 +15,7 @@ window.APP_CONFIG = {
 
   // IDs das 5 trilogias ativas por padrão (pode trocar por qualquer uma das 10 abaixo
   // ou direto no botão "Escolher as 5 trilogias" no app, que gera um link pronto!)
-  DEFAULT_SELECTED_IDS: ["lotr", "bttf", "godfather", "darkknight", "starwars"],
+  DEFAULT_SELECTED_IDS: ["lotr", "bttf", "darkknight", "godfather", "28days"],
 };
 
 // Todas as 10 trilogias classificadas como TOP TRI ou TRI LEGAL no vídeo
@@ -110,7 +110,7 @@ window.TRILOGIES = [
   },
   {
     id: "28days",
-    title: "Extermínio (Trilogia dos 28)",
+    title: "Saga Extermínio — Trilogia dos 28",
     originalTitle: "28 Days / Weeks / Years Later",
     tier: "TRI LEGAL",
     tierRank: 5,
