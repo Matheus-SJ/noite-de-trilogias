@@ -1,19 +1,21 @@
 /**
  * Google Apps Script — Backend gratuito da "Noite de Trilogias"
+ * Suporta Pré-votação (escolha das 5 de 13) + Votação Final (pódio 3-2-1).
  *
- * COMO USAR (3 minutos):
- * 1. Crie uma planilha nova no Google Sheets (ex: "Votação Noite de Trilogias").
+ * COMO USAR / ATUALIZAR (3 minutos):
+ * 1. Crie (ou abra) sua planilha no Google Sheets.
  * 2. Vá em Extensões → Apps Script.
- * 3. Apague o código que vier lá e cole TODO este arquivo.
- * 4. Clique em Salvar (ícone de disquete).
- * 5. Clique em Implantar → Nova implantação → Tipo: "App da Web".
+ * 3. Substitua TODO o código por este arquivo e clique em Salvar.
+ * 4. Em Implantar → Gerenciar implantações (ou Nova implantação):
+ *    - Tipo: "App da Web"
  *    - Executar como: "Eu"
  *    - Quem pode acessar: "Qualquer pessoa"
- * 6. Autorize as permissões e copie a URL gerada (termina em /exec).
- * 7. Cole essa URL em data.js na opção SCRIPT_URL (ou no menu ⚙️ do site).
+ * 5. Copie a URL terminada em /exec e cole em data.js (SCRIPT_URL) ou no menu ⚙️.
  */
 
 const SHEET_NAME = "Votos";
+const PREVOTE_SHEET_NAME = "PreVotos";
+
 const HEADERS = [
   "timestamp",
   "voter_name",
@@ -28,14 +30,24 @@ const HEADERS = [
   "comment",
 ];
 
-function getOrCreateSheet_() {
+const PREVOTE_HEADERS = [
+  "timestamp",
+  "voter_name",
+  "pick_1",
+  "pick_2",
+  "pick_3",
+  "pick_4",
+  "pick_5",
+];
+
+function getOrCreateSheet_(name, headers) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(SHEET_NAME);
+  let sheet = ss.getSheetByName(name);
   if (!sheet) {
-    sheet = ss.insertSheet(SHEET_NAME);
-    sheet.appendRow(HEADERS);
+    sheet = ss.insertSheet(name);
+    sheet.appendRow(headers);
     sheet.setFrozenRows(1);
-    const headerRange = sheet.getRange(1, 1, 1, HEADERS.length);
+    const headerRange = sheet.getRange(1, 1, 1, headers.length);
     headerRange.setFontWeight("bold");
     headerRange.setBackground("#B7E4E0");
   }
@@ -48,57 +60,82 @@ function jsonResponse_(payload) {
   );
 }
 
+function readPreVotes_() {
+  const sheet = getOrCreateSheet_(PREVOTE_SHEET_NAME, PREVOTE_HEADERS);
+  const values = sheet.getDataRange().getValues();
+  if (values.length <= 1) return [];
+  const list = [];
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    const picks = [row[2], row[3], row[4], row[5], row[6]]
+      .filter(Boolean)
+      .map(String);
+    if (!row[1] || picks.length === 0) continue;
+    list.push({
+      timestamp: String(row[0] || ""),
+      name: String(row[1] || ""),
+      picks: picks,
+    });
+  }
+  return list;
+}
+
 /**
- * GET ?session=lotr,bttf,godfather,darkknight,starwars
- * Retorna todos os votos salvos daquela sessão para exibir o placar ao vivo.
+ * GET ?session=lotr,bttf,...
+ * Retorna os votos finais da sessão E todos os pré-votos registrados.
  */
 function doGet(e) {
   try {
     const sessionKey = (e && e.parameter && e.parameter.session) || "";
-    const sheet = getOrCreateSheet_();
+    const sheet = getOrCreateSheet_(SHEET_NAME, HEADERS);
     const values = sheet.getDataRange().getValues();
-    if (values.length <= 1) {
-      return jsonResponse_({ ok: true, votes: [] });
-    }
-
-    const headerRow = values[0];
     const votes = [];
-    for (let i = 1; i < values.length; i++) {
-      const row = values[i];
-      const obj = {};
-      for (let j = 0; j < headerRow.length; j++) {
-        obj[headerRow[j]] = row[j];
-      }
-      if (!sessionKey || String(obj.session_key) === sessionKey) {
-        let seenMap = {};
-        try {
-          seenMap = obj.seen_map_json ? JSON.parse(obj.seen_map_json) : {};
-        } catch (err) {
-          seenMap = {};
+
+    if (values.length > 1) {
+      const headerRow = values[0];
+      for (let i = 1; i < values.length; i++) {
+        const row = values[i];
+        const obj = {};
+        for (let j = 0; j < headerRow.length; j++) {
+          obj[headerRow[j]] = row[j];
         }
-        votes.push({
-          timestamp: String(obj.timestamp || ""),
-          name: String(obj.voter_name || ""),
-          sessionKey: String(obj.session_key || ""),
-          vibe: String(obj.vibe_choice || ""),
-          time: String(obj.time_choice || ""),
-          ranks: [obj.rank_1, obj.rank_2, obj.rank_3].filter(Boolean).map(String),
-          avoid: String(obj.avoid_choice || ""),
-          seenMap: seenMap,
-          comment: String(obj.comment || ""),
-        });
+        if (!sessionKey || String(obj.session_key) === sessionKey) {
+          let seenMap = {};
+          try {
+            seenMap = obj.seen_map_json ? JSON.parse(obj.seen_map_json) : {};
+          } catch (err) {
+            seenMap = {};
+          }
+          votes.push({
+            timestamp: String(obj.timestamp || ""),
+            name: String(obj.voter_name || ""),
+            sessionKey: String(obj.session_key || ""),
+            vibe: String(obj.vibe_choice || ""),
+            time: String(obj.time_choice || ""),
+            ranks: [obj.rank_1, obj.rank_2, obj.rank_3]
+              .filter(Boolean)
+              .map(String),
+            avoid: String(obj.avoid_choice || ""),
+            seenMap: seenMap,
+            comment: String(obj.comment || ""),
+          });
+        }
       }
     }
 
-    return jsonResponse_({ ok: true, votes: votes });
+    const preVotes = readPreVotes_();
+    return jsonResponse_({ ok: true, votes: votes, preVotes: preVotes });
   } catch (err) {
     return jsonResponse_({ ok: false, error: String(err) });
   }
 }
 
 /**
- * POST (enviado como text/plain para evitar bloqueio de CORS)
- * Salva um voto novo ou atualiza caso a mesma pessoa vote de novo na mesma sessão.
+ * POST (text/plain para evitar bloqueio de CORS)
+ * - action="prevote": salva/atualiza as 5 escolhas de pré-votação
+ * - action="reset_prevotes": limpa a aba PreVotos
+ * - action="reset": limpa os votos da sessionKey atual
+ * - padrão: salva/atualiza o voto final na aba Votos
  */
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -107,8 +144,50 @@ function doPost(e) {
     const raw = (e && e.postData && e.postData.contents) || "{}";
     const data = JSON.parse(raw);
 
+    if (data.action === "prevote") {
+      const name = String(data.name || "").trim().slice(0, 60);
+      const picks = Array.isArray(data.picks)
+        ? data.picks.map(String).slice(0, 5)
+        : [];
+      if (!name || picks.length !== 5) {
+        return jsonResponse_({
+          ok: false,
+          error: "Informe seu nome e escolha exatamente 5 trilogias.",
+        });
+      }
+      const pSheet = getOrCreateSheet_(PREVOTE_SHEET_NAME, PREVOTE_HEADERS);
+      const rows = pSheet.getDataRange().getValues();
+      const rowData = [
+        new Date().toISOString(),
+        name,
+        picks[0],
+        picks[1],
+        picks[2],
+        picks[3],
+        picks[4],
+      ];
+      let updated = false;
+      const norm = name.toLowerCase();
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][1]).trim().toLowerCase() === norm) {
+          pSheet.getRange(i + 1, 1, 1, PREVOTE_HEADERS.length).setValues([rowData]);
+          updated = true;
+          break;
+        }
+      }
+      if (!updated) pSheet.appendRow(rowData);
+      return jsonResponse_({ ok: true, updated: updated });
+    }
+
+    if (data.action === "reset_prevotes") {
+      const pSheet = getOrCreateSheet_(PREVOTE_SHEET_NAME, PREVOTE_HEADERS);
+      const last = pSheet.getLastRow();
+      if (last > 1) pSheet.deleteRows(2, last - 1);
+      return jsonResponse_({ ok: true, cleared: true });
+    }
+
     if (data.action === "reset" && data.sessionKey) {
-      const sheet = getOrCreateSheet_();
+      const sheet = getOrCreateSheet_(SHEET_NAME, HEADERS);
       const rows = sheet.getDataRange().getValues();
       for (let i = rows.length - 1; i >= 1; i--) {
         if (String(rows[i][2]) === String(data.sessionKey)) {
@@ -123,10 +202,13 @@ function doPost(e) {
     const ranks = Array.isArray(data.ranks) ? data.ranks.map(String) : [];
 
     if (!name || !ranks[0]) {
-      return jsonResponse_({ ok: false, error: "Nome e 1ª escolha são obrigatórios." });
+      return jsonResponse_({
+        ok: false,
+        error: "Nome e 1ª escolha são obrigatórios.",
+      });
     }
 
-    const sheet = getOrCreateSheet_();
+    const sheet = getOrCreateSheet_(SHEET_NAME, HEADERS);
     const rows = sheet.getDataRange().getValues();
 
     const rowData = [
@@ -143,7 +225,6 @@ function doPost(e) {
       String(data.comment || "").slice(0, 240),
     ];
 
-    // Se a mesma pessoa já votou nesta sessão, atualiza a linha dela (evita voto duplicado)
     let updated = false;
     const normalizedName = name.toLowerCase();
     for (let i = 1; i < rows.length; i++) {

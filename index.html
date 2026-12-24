@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Noite de Trilogias — Votação Interativa</title>
-  <meta name="description" content="Conheça as 5 trilogias concorrentes (TOP TRI e TRI LEGAL) e vote na favorita para a noite de cinema." />
+  <meta name="description" content="Faça a pré-votação das 5 trilogias, conheça cada uma e vote no pódio para a noite de cinema." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <div class="app-shell">
@@ -21,10 +21,11 @@
 
       <nav class="step-nav" aria-label="Etapas do questionário">
         <button type="button" class="step-pill is-active" data-goto="0">Início</button>
-        <button type="button" class="step-pill" data-goto="1">Filmes</button>
-        <button type="button" class="step-pill" data-goto="2">Quiz</button>
-        <button type="button" class="step-pill" data-goto="4">Votar</button>
-        <button type="button" class="step-pill" data-goto="6">Placar</button>
+        <button type="button" class="step-pill" data-goto="1">Pré-voto</button>
+        <button type="button" class="step-pill" data-goto="2">Filmes</button>
+        <button type="button" class="step-pill" data-goto="3">Quiz</button>
+        <button type="button" class="step-pill" data-goto="5">Votar</button>
+        <button type="button" class="step-pill" data-goto="7">Placar</button>
       </nav>
 
       <div class="topbar-actions">
@@ -49,49 +50,40 @@
       <section class="slide is-active" data-slide="0" aria-label="Boas-vindas">
         <div class="split-layout">
           <div class="split-left">
-            <span class="kicker" id="sessionKicker">TOP TRI &amp; TRI LEGAL • 5 votantes</span>
+            <span class="kicker" id="sessionKicker">13 trilogias • Pré-votação + Final • 5 votantes</span>
             <h1 class="display-title">
               <span>Qual trilogia</span>
               <span>vamos assistir</span>
               <span>na nossa noite?</span>
             </h1>
             <p class="lead">
-              Preparamos uma apresentação rápida dos <strong>5 filmes finalistas</strong> (com foto e sinopse) e 4 perguntinhas para escolher o vencedor sem briga.
+              Primeiro fazemos uma <strong>pré-votação rápida</strong> para escolher <strong>5 trilogias</strong> da lista completa. Depois você conhece cada uma e monta seu pódio final!
             </p>
 
-            <!-- Ilustração minimalista inspirada na referência (sofá, almofada, pipoca e planta) -->
+            <!-- Ilustração minimalista inspirada na referência -->
             <div class="illustration-wrap" aria-hidden="true">
               <svg class="cozy-svg" viewBox="0 0 440 165" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <!-- linha do chão -->
                 <line x1="12" y1="154" x2="428" y2="154" stroke="#141C1C" stroke-width="2" stroke-linecap="round"/>
-                <!-- encosto do sofá -->
                 <rect x="28" y="64" width="234" height="58" rx="14" fill="#F2FBF9" stroke="#141C1C" stroke-width="2"/>
                 <line x1="106" y1="64" x2="106" y2="122" stroke="#141C1C" stroke-width="1.8"/>
                 <line x1="184" y1="64" x2="184" y2="122" stroke="#141C1C" stroke-width="1.8"/>
-                <!-- braços -->
                 <rect x="18" y="88" width="26" height="56" rx="8" fill="#E3F4F1" stroke="#141C1C" stroke-width="2"/>
                 <rect x="246" y="88" width="26" height="56" rx="8" fill="#E3F4F1" stroke="#141C1C" stroke-width="2"/>
-                <!-- assento -->
                 <rect x="44" y="108" width="202" height="28" rx="4" fill="#F2FBF9" stroke="#141C1C" stroke-width="2"/>
-                <!-- pés do sofá -->
                 <path d="M40 144L36 154M250 144L254 154" stroke="#141C1C" stroke-width="2.2" stroke-linecap="round"/>
-                <!-- almofada cilíndrica -->
                 <rect x="196" y="86" width="54" height="32" rx="16" fill="#699EC2" stroke="#141C1C" stroke-width="2"/>
                 <ellipse cx="208" cy="102" rx="10" ry="15" fill="#7FB1D2" stroke="#141C1C" stroke-width="2"/>
                 <circle cx="208" cy="102" r="2.2" fill="#141C1C"/>
-                <!-- balde de pipoca -->
                 <path d="M126 108L131 82H157L162 108H126Z" fill="#DF7A57" stroke="#141C1C" stroke-width="2" stroke-linejoin="round"/>
                 <line x1="138" y1="82" x2="136" y2="108" stroke="#F2FBF9" stroke-width="3"/>
                 <line x1="150" y1="82" x2="152" y2="108" stroke="#F2FBF9" stroke-width="3"/>
                 <path d="M129 82C129 75 135 73 139 76C141 71 148 71 151 76C155 73 160 76 159 82" fill="#FFF7DC" stroke="#141C1C" stroke-width="2" stroke-linecap="round"/>
-                <!-- planta em vaso -->
                 <path d="M332 108C324 90 304 82 292 86C296 98 310 107 330 110" fill="#699C98" stroke="#141C1C" stroke-width="1.9" stroke-linejoin="round"/>
                 <path d="M334 108C322 76 312 52 320 34C334 48 340 74 337 108" fill="#5E9591" stroke="#141C1C" stroke-width="1.9" stroke-linejoin="round"/>
                 <path d="M339 108C346 80 356 46 376 30C374 56 362 86 342 109" fill="#699C98" stroke="#141C1C" stroke-width="1.9" stroke-linejoin="round"/>
                 <path d="M342 109C358 92 380 86 392 92C382 104 362 110 343 111" fill="#7FB0AC" stroke="#141C1C" stroke-width="1.9" stroke-linejoin="round"/>
                 <path d="M308 110H368L361 148C360 151.5 357 154 353 154H323C319 154 316 151.5 315 148L308 110Z" fill="#DF7A57" stroke="#141C1C" stroke-width="2" stroke-linejoin="round"/>
                 <rect x="304" y="106" width="68" height="10" rx="3" fill="#E98A69" stroke="#141C1C" stroke-width="2"/>
-                <!-- ingresso de cinema -->
                 <g transform="rotate(-12 66 50)">
                   <rect x="44" y="24" width="58" height="28" rx="4" fill="#F2CF66" stroke="#141C1C" stroke-width="2"/>
                   <line x1="60" y1="24" x2="60" y2="52" stroke="#141C1C" stroke-width="1.6" stroke-dasharray="3 3"/>
@@ -103,6 +95,7 @@
 
           <div class="split-right">
             <div class="welcome-card">
+              <div class="strip-caption">5 finalistas atuais:</div>
               <div class="mini-poster-strip" id="welcomePosterStrip" aria-label="As 5 trilogias selecionadas"></div>
 
               <label class="field-label" for="voterNameInput">Qual é o seu nome?</label>
@@ -116,9 +109,14 @@
               />
               <p class="field-hint" id="nameError" role="alert"></p>
 
-              <button type="button" class="answer-btn primary-cta" id="btnStart">
-                <span>Conhecer os filmes e votar</span>
+              <button type="button" class="answer-btn primary-cta" id="btnStartPreVote">
+                <span>Começar pela pré-votação</span>
                 <span class="arrow">→</span>
+              </button>
+
+              <button type="button" class="answer-btn skip-cta" id="btnStartDirect">
+                <span class="answer-label">Já temos as 5 — ir direto votar</span>
+                <span class="answer-sub">Usa as 5 trilogias da prévia acima</span>
               </button>
 
               <div class="secondary-row">
@@ -126,7 +124,7 @@
                   Ver placar (<span id="homeVoteCount">0</span>/<span class="total-voters-label">5</span> votos)
                 </button>
                 <button type="button" class="link-btn" id="btnQuickPick">
-                  Escolher as 5 trilogias
+                  Configurar ⚙️
                 </button>
               </div>
             </div>
@@ -134,8 +132,48 @@
         </div>
       </section>
 
-      <!-- SLIDE 1: VITRINE DAS 5 TRILOGIAS -->
-      <section class="slide" data-slide="1" aria-label="Apresentação dos filmes">
+      <!-- SLIDE 1: PRÉ-VOTAÇÃO (ESCOLHA DAS 5 DE TODAS AS 13) -->
+      <section class="slide" data-slide="1" aria-label="Pré-votação: escolher 5 trilogias">
+        <div class="vote-header">
+          <div>
+            <span class="kicker">Pré-votação • <span id="catalogCountLabel">13</span> trilogias disponíveis</span>
+            <h2 class="section-title">Quais <span>5 trilogias</span> você quer ver hoje?</h2>
+            <p class="lead-inline">
+              Marque as <strong>5 favoritas</strong> da lista completa. Seu pré-voto fica salvo no placar do grupo e já segue para o processo normal com essas 5!
+            </p>
+          </div>
+          <div class="prevote-badge-box">
+            <span class="count-pill big" id="preVoteCountPill">0/5</span>
+          </div>
+        </div>
+
+        <div class="prevote-toolbar">
+          <div class="prevote-toolbar-left">
+            <button type="button" class="mini-action-btn" id="btnUseDefaultFive">Usar as 5 sugeridas</button>
+            <button type="button" class="mini-action-btn" id="btnUseGroupTopFive" hidden>Usar Top 5 do grupo</button>
+            <button type="button" class="link-btn" id="btnClearPreVote">Limpar</button>
+          </div>
+          <span class="prevote-group-meta" id="preVoteGroupMeta">0 pré-voto(s) registrado(s)</span>
+        </div>
+
+        <div class="prevote-grid" id="preVoteGrid">
+          <!-- Renderizado via JS com todas as 13 trilogias -->
+        </div>
+
+        <p class="field-hint center" id="preVoteError" role="alert"></p>
+
+        <div class="slide-footer">
+          <button type="button" class="nav-btn" data-goto="0">← Início</button>
+          <button type="button" class="link-btn" id="btnViewPreVoteRanking">Ver ranking da pré-votação</button>
+          <button type="button" class="answer-btn primary-cta inline-cta" id="btnConfirmPreVote">
+            <span id="confirmPreVoteLabel">Confirmar 5 e seguir</span>
+            <span class="arrow">→</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: VITRINE DAS 5 TRILOGIAS -->
+      <section class="slide" data-slide="2" aria-label="Apresentação dos filmes">
         <div class="showcase-header">
           <div>
             <span class="kicker">Antes de votar</span>
@@ -146,19 +184,17 @@
 
         <div class="showcase-tabs" id="showcaseTabs" role="tablist" aria-label="Selecionar trilogia"></div>
 
-        <article class="showcase-card" id="showcaseCard" aria-live="polite">
-          <!-- Renderizado dinamicamente via JS -->
-        </article>
+        <article class="showcase-card" id="showcaseCard" aria-live="polite"></article>
 
         <div class="slide-footer">
-          <button type="button" class="nav-btn" id="btnPrevFilm">← Filme anterior</button>
+          <button type="button" class="nav-btn" id="btnPrevFilm">← Voltar</button>
           <div class="dot-indicators" id="showcaseDots"></div>
           <button type="button" class="nav-btn is-primary" id="btnNextFilm">Próximo filme →</button>
         </div>
       </section>
 
-      <!-- SLIDE 2: PERGUNTA 1 (VIBE) -->
-      <section class="slide" data-slide="2" aria-label="Pergunta 1: estilo da noite">
+      <!-- SLIDE 3: PERGUNTA 1 (VIBE) -->
+      <section class="slide" data-slide="3" aria-label="Pergunta 1: estilo da noite">
         <div class="split-layout">
           <div class="split-left">
             <span class="kicker">Pergunta 1 de 4</span>
@@ -205,14 +241,14 @@
         </div>
 
         <div class="slide-footer">
-          <button type="button" class="nav-btn" data-goto="1">← Rever filmes</button>
+          <button type="button" class="nav-btn" data-goto="2">← Rever filmes</button>
           <span></span>
-          <button type="button" class="nav-btn is-primary" id="btnVibeNext" data-goto="3">Próxima pergunta →</button>
+          <button type="button" class="nav-btn is-primary" id="btnVibeNext" data-goto="4">Próxima pergunta →</button>
         </div>
       </section>
 
-      <!-- SLIDE 3: PERGUNTA 2 (TEMPO) -->
-      <section class="slide" data-slide="3" aria-label="Pergunta 2: tempo disponível">
+      <!-- SLIDE 4: PERGUNTA 2 (TEMPO) -->
+      <section class="slide" data-slide="4" aria-label="Pergunta 2: tempo disponível">
         <div class="split-layout">
           <div class="split-left">
             <span class="kicker">Pergunta 2 de 4</span>
@@ -222,7 +258,7 @@
               <span>para maratonar?</span>
             </h2>
             <p class="lead">
-              As durações variam de pouco mais de 4h até mais de 9h somando os três filmes.
+              Compare a duração total das 5 trilogias escolhidas antes de responder.
             </p>
             <div class="runtime-preview" id="runtimePreview"></div>
           </div>
@@ -250,14 +286,14 @@
         </div>
 
         <div class="slide-footer">
-          <button type="button" class="nav-btn" data-goto="2">← Pergunta anterior</button>
+          <button type="button" class="nav-btn" data-goto="3">← Pergunta anterior</button>
           <span></span>
-          <button type="button" class="nav-btn is-primary" id="btnTimeNext" data-goto="4">Escolher meu pódio →</button>
+          <button type="button" class="nav-btn is-primary" id="btnTimeNext" data-goto="5">Escolher meu pódio →</button>
         </div>
       </section>
 
-      <!-- SLIDE 4: PERGUNTA 3 (VOTO / PÓDIO 3-2-1) -->
-      <section class="slide" data-slide="4" aria-label="Pergunta 3: votação em pódio">
+      <!-- SLIDE 5: PERGUNTA 3 (VOTO / PÓDIO 3-2-1) -->
+      <section class="slide" data-slide="5" aria-label="Pergunta 3: votação em pódio">
         <div class="vote-header">
           <div>
             <span class="kicker">Pergunta 3 de 4 — A decisão</span>
@@ -269,25 +305,20 @@
           <button type="button" class="link-btn" id="btnClearPodium">Limpar escolhas</button>
         </div>
 
-        <div class="podium-slots" id="podiumSlots">
-          <!-- Slots 1º, 2º e 3º -->
-        </div>
-
-        <div class="vote-grid" id="voteGrid">
-          <!-- Os 5 cards com pôsteres -->
-        </div>
+        <div class="podium-slots" id="podiumSlots"></div>
+        <div class="vote-grid" id="voteGrid"></div>
 
         <p class="field-hint center" id="voteError" role="alert"></p>
 
         <div class="slide-footer">
-          <button type="button" class="nav-btn" data-goto="3">← Pergunta anterior</button>
+          <button type="button" class="nav-btn" data-goto="4">← Pergunta anterior</button>
           <span></span>
           <button type="button" class="nav-btn is-primary" id="btnVoteNext">Continuar →</button>
         </div>
       </section>
 
-      <!-- SLIDE 5: PERGUNTA 4 (OPCIONAL: VETO / RECADO) -->
-      <section class="slide" data-slide="5" aria-label="Pergunta 4: preferência final">
+      <!-- SLIDE 6: PERGUNTA 4 (OPCIONAL: VETO / RECADO) -->
+      <section class="slide" data-slide="6" aria-label="Pergunta 4: preferência final">
         <div class="split-layout">
           <div class="split-left">
             <span class="kicker">Pergunta 4 de 4 — Último toque</span>
@@ -302,9 +333,7 @@
           </div>
 
           <div class="split-right">
-            <div class="answers-stack compact" id="avoidAnswers">
-              <!-- Preenchido via JS com as 5 opções + "Nenhuma" -->
-            </div>
+            <div class="answers-stack compact" id="avoidAnswers"></div>
 
             <div class="comment-box">
               <label class="field-label" for="commentInput">Recado rápido pro grupo (opcional)</label>
@@ -312,7 +341,7 @@
                 type="text"
                 id="commentInput"
                 class="text-input"
-                placeholder="Ex: Se ganhar O Senhor dos Anéis, eu levo o refri!"
+                placeholder="Ex: Se ganhar Indiana Jones, eu levo o refri!"
                 maxlength="180"
               />
             </div>
@@ -320,7 +349,7 @@
         </div>
 
         <div class="slide-footer">
-          <button type="button" class="nav-btn" data-goto="4">← Mudar meu pódio</button>
+          <button type="button" class="nav-btn" data-goto="5">← Mudar meu pódio</button>
           <span></span>
           <button type="button" class="answer-btn primary-cta inline-cta" id="btnSubmitVote">
             <span id="submitBtnLabel">Confirmar meu voto</span>
@@ -329,8 +358,8 @@
         </div>
       </section>
 
-      <!-- SLIDE 6: RESULTADO / PLACAR AO VIVO -->
-      <section class="slide" data-slide="6" aria-label="Resultado da votação">
+      <!-- SLIDE 7: RESULTADO / PLACAR AO VIVO -->
+      <section class="slide" data-slide="7" aria-label="Resultado da votação">
         <div class="results-top">
           <div>
             <span class="kicker" id="resultsStatusKicker">Apuração ao vivo</span>
@@ -351,10 +380,14 @@
           <button type="button" class="inline-link" id="btnOpenSettingsFromBanner">Conectar Planilha Google</button>.
         </div>
 
-        <div class="results-layout">
-          <div class="ranking-panel" id="rankingPanel">
-            <!-- Ranking visual com barras e pôsteres -->
-          </div>
+        <!-- Tabs de Placar: Votação Final vs Pré-votação -->
+        <div class="results-switch" role="tablist" aria-label="Alternar placar">
+          <button type="button" class="switch-btn is-active" data-result-tab="final">Votação final (5 trilogias)</button>
+          <button type="button" class="switch-btn" data-result-tab="prevote">Pré-votação (<span id="preVoteTabCount">0</span>)</button>
+        </div>
+
+        <div class="results-layout" id="finalResultsView">
+          <div class="ranking-panel" id="rankingPanel"></div>
 
           <aside class="insights-panel">
             <div class="insight-card">
@@ -379,11 +412,28 @@
             </button>
           </aside>
         </div>
+
+        <div class="prevote-results-view" id="preVoteResultsView" hidden>
+          <div class="prevote-results-head">
+            <div>
+              <h3>Top 5 mais escolhidas na pré-votação</h3>
+              <p class="insight-sub" id="preVoteResultsSummary">Ninguém enviou pré-voto ainda.</p>
+            </div>
+            <button type="button" class="nav-btn is-primary" id="btnApplyTopFiveFromResults">
+              Fechar finalistas com este Top 5 →
+            </button>
+          </div>
+          <div class="ranking-panel" id="preVoteRankingPanel"></div>
+          <div class="insight-card" style="margin-top: 14px;">
+            <h3>Quem já fez a pré-votação</h3>
+            <div class="voter-chips" id="preVoterChips"></div>
+          </div>
+        </div>
       </section>
     </main>
   </div>
 
-  <!-- Modal: Escolher as 5 trilogias & Conectar Planilha Google -->
+  <!-- Modal: Configurar manualmente & Conectar Planilha Google -->
   <div class="modal-backdrop" id="settingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-card">
       <div class="modal-head">
@@ -396,7 +446,7 @@
 
       <div class="modal-section">
         <div class="modal-row-head">
-          <h3>1. Escolha exatamente 5 trilogias (TOP TRI, TRI LEGAL e extra)</h3>
+          <h3>1. Escolha as 5 trilogias padrão (TOP TRI, TRI LEGAL e extras)</h3>
           <span class="count-pill" id="selectedCountPill">5/5</span>
         </div>
         <div class="picker-grid" id="trilogyPickerGrid"></div>
@@ -433,7 +483,7 @@
   <!-- Toast de feedback -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="data.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="data.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

@@ -1253,6 +1253,203 @@ code {
   gap: 8px;
 }
 
+/* PRÉ-VOTAÇÃO */
+.strip-caption {
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--teal-deep);
+  margin-bottom: 8px;
+}
+
+.answer-btn.skip-cta {
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: var(--surface-white);
+  box-shadow: 5px 5px 0 -1px #cbeae7, 5px 5px 0 0 var(--ink);
+}
+
+.answer-btn.skip-cta .answer-label {
+  font-size: 0.96rem;
+}
+
+.answer-btn.skip-cta .answer-sub {
+  font-size: 0.8rem;
+}
+
+.count-pill.big {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  padding: 7px 14px;
+  box-shadow: 4px 4px 0 0 var(--ink);
+}
+
+.prevote-badge-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prevote-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.prevote-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mini-action-btn {
+  padding: 6px 12px;
+  background: var(--surface);
+  border: 1.8px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+
+.mini-action-btn:hover {
+  background: var(--surface-white);
+  transform: translateY(-1px);
+}
+
+.prevote-group-meta {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--teal-deep);
+}
+
+.prevote-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+}
+
+.prevote-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px;
+  background: var(--surface);
+  border: var(--border);
+  border-radius: 4px;
+  box-shadow: 5px 5px 0 -1px var(--bg-soft), 5px 5px 0 0 var(--ink);
+  text-align: left;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.prevote-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 -1px var(--bg-soft), 7px 7px 0 0 var(--ink);
+}
+
+.prevote-card img {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1.6px solid var(--ink);
+  background: var(--bg-soft);
+}
+
+.prevote-card-title {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.prevote-card-meta {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.prevote-votes-pill {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  border: 1.4px solid var(--ink);
+}
+
+.prevote-card.is-picked {
+  background: var(--butter);
+  box-shadow: 6px 6px 0 -1px var(--terracotta), 6px 6px 0 0 var(--ink);
+}
+
+.check-ribbon {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--surface-white);
+  font-weight: 800;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.8px solid var(--ink);
+}
+
+/* Switch de Placar Final x Pré-votação */
+.results-switch {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg-soft);
+  border: var(--border);
+  border-radius: 999px;
+  margin-bottom: 16px;
+  align-self: flex-start;
+}
+
+.switch-btn {
+  padding: 7px 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.switch-btn.is-active {
+  background: var(--ink);
+  color: var(--surface-white);
+}
+
+.prevote-results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.prevote-results-head h3 {
+  font-family: var(--font-display);
+  margin: 0;
+}
+
 .modal-footer {
   display: flex;
   justify-content: flex-end;
