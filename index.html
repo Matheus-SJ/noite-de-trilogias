@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <div class="app-shell">
@@ -98,6 +98,15 @@
                 <span>Começar</span>
                 <span class="arrow">→</span>
               </button>
+
+              <!-- Aparece quando o nome digitado já tem voto salvo -->
+              <div class="existing-vote-box" id="existingVoteBox" hidden>
+                <p id="existingVoteText">Já existe um voto salvo com esse nome.</p>
+                <div class="existing-vote-actions">
+                  <button type="button" class="nav-btn is-primary" id="btnConfirmRedoFromHome">Refazer o voto</button>
+                  <button type="button" class="nav-btn is-danger" id="btnConfirmDeleteFromHome">Excluir voto</button>
+                </div>
+              </div>
 
               <div class="home-bottom-links">
                 <button type="button" class="link-btn" id="btnJumpResults">
@@ -226,8 +235,12 @@
         </div>
 
         <div class="slide-footer results-footer">
-          <button type="button" class="nav-btn" id="btnShareLink">Copiar link pro grupo</button>
-          <button type="button" class="nav-btn is-primary" id="btnVoteAgain">Novo voto</button>
+          <button type="button" class="nav-btn" id="btnShareLink">Copiar link</button>
+          <div class="results-footer-right">
+            <button type="button" class="nav-btn is-danger" id="btnDeleteMyVote">Excluir meu voto</button>
+            <button type="button" class="nav-btn" id="btnRedoMyVote">Refazer o voto</button>
+            <button type="button" class="nav-btn is-primary" id="btnVoteAgain">Outro votante</button>
+          </div>
         </div>
 
         <p class="subtle-status" id="subtleModeNote" hidden>
@@ -277,9 +290,41 @@
     </div>
   </div>
 
+  <!-- Modal de confirmação por nome (excluir ou refazer voto) -->
+  <div class="modal-backdrop" id="confirmVoteModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmVoteTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="kicker">Confirmação</span>
+          <h2 id="confirmVoteTitle">Excluir meu voto</h2>
+        </div>
+        <button type="button" class="icon-btn" id="btnCloseConfirmModal" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="modal-section">
+        <p class="modal-help" id="confirmVoteDesc">
+          Digite o mesmo nome usado no início para confirmar que deseja apagar o seu voto.
+        </p>
+        <input
+          type="text"
+          id="confirmVoteNameInput"
+          class="text-input"
+          placeholder="Seu nome exato"
+          maxlength="40"
+        />
+        <p class="field-hint" id="confirmVoteError" role="alert"></p>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="nav-btn" id="btnCancelConfirmModal">Cancelar</button>
+        <button type="button" class="nav-btn is-danger" id="btnExecuteConfirmAction">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="data.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="data.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

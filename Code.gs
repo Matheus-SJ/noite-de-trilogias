@@ -179,6 +179,43 @@ function doPost(e) {
       return jsonResponse_({ ok: true, updated: updated });
     }
 
+    if (data.action === "delete_my_vote") {
+      const name = String(data.name || "").trim().toLowerCase();
+      if (!name) {
+        return jsonResponse_({ ok: false, error: "Informe o nome do voto." });
+      }
+      const sessionKey = String(data.sessionKey || "").trim();
+      const deleteAllSessions = Boolean(data.deleteAllSessions);
+
+      let deletedVotes = 0;
+      const vSheet = getOrCreateSheet_(SHEET_NAME, HEADERS);
+      const vRows = vSheet.getDataRange().getValues();
+      for (let i = vRows.length - 1; i >= 1; i--) {
+        const rowName = String(vRows[i][1]).trim().toLowerCase();
+        const rowSess = String(vRows[i][2]).trim();
+        if (rowName === name && (deleteAllSessions || !sessionKey || rowSess === sessionKey)) {
+          vSheet.deleteRow(i + 1);
+          deletedVotes++;
+        }
+      }
+
+      let deletedPreVotes = 0;
+      const pSheet = getOrCreateSheet_(PREVOTE_SHEET_NAME, PREVOTE_HEADERS);
+      const pRows = pSheet.getDataRange().getValues();
+      for (let i = pRows.length - 1; i >= 1; i--) {
+        if (String(pRows[i][1]).trim().toLowerCase() === name) {
+          pSheet.deleteRow(i + 1);
+          deletedPreVotes++;
+        }
+      }
+
+      return jsonResponse_({
+        ok: true,
+        deletedVotes: deletedVotes,
+        deletedPreVotes: deletedPreVotes,
+      });
+    }
+
     if (data.action === "reset_prevotes") {
       const pSheet = getOrCreateSheet_(PREVOTE_SHEET_NAME, PREVOTE_HEADERS);
       const last = pSheet.getLastRow();

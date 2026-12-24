@@ -110,12 +110,106 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function hasExistingVoteForName(name) {
+    const norm = String(name || "").trim().toLowerCase();
+    if (!norm) return false;
+    const inVotes = votesCache.some(
+      (v) => String(v.name || "").trim().toLowerCase() === norm
+    );
+    const inPre = preVotesCache.some(
+      (p) => String(p.name || "").trim().toLowerCase() === norm
+    );
+    return inVotes || inPre;
+  }
+
+  function updateExistingVoteNotice() {
+    const name = $("voterNameInput").value.trim();
+    const box = $("existingVoteBox");
+    if (hasExistingVoteForName(name)) {
+      $("existingVoteText").innerHTML = `Já existe um voto salvo de <strong>${escapeHtml(name)}</strong>. Quer refazer ou excluir?`;
+      box.hidden = false;
+    } else {
+      box.hidden = true;
+    }
+  }
+
+  async function deleteVoteByName(name) {
+    const norm = String(name || "").trim().toLowerCase();
+    if (!norm) return;
+
+    if (isLiveMode()) {
+      const res = await fetch(scriptUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "delete_my_vote",
+          name,
+          sessionKey: getSessionKey(),
+          deleteAllSessions: true,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "Erro ao excluir voto");
+    } else {
+      // Remove de todas as sessões salvas neste navegador para esse nome
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith("nt_demo_votes_")) {
+          try {
+            const arr = JSON.parse(localStorage.getItem(key) || "[]");
+            const next = arr.filter(
+              (v) => String(v.name || "").trim().toLowerCase() !== norm
+            );
+            localStorage.setItem(key, JSON.stringify(next));
+          } catch {}
+        }
+      }
+      const nextPre = preVotesCache.filter(
+        (p) => String(p.name || "").trim().toLowerCase() !== norm
+      );
+      localStorage.setItem(PREVOTE_STORAGE_KEY, JSON.stringify(nextPre));
+    }
+
+    votesCache = votesCache.filter(
+      (v) => String(v.name || "").trim().toLowerCase() !== norm
+    );
+    preVotesCache = preVotesCache.filter(
+      (p) => String(p.name || "").trim().toLowerCase() !== norm
+    );
+    renderWelcome();
+  }
+
+  let pendingConfirmMode = "delete"; // "delete" | "redo"
+
+  function openConfirmVoteModal(mode) {
+    pendingConfirmMode = mode;
+    const isRedo = mode === "redo";
+    $("confirmVoteTitle").textContent = isRedo ? "Refazer o voto" : "Excluir meu voto";
+    $("confirmVoteDesc").textContent = draft.name
+      ? isRedo
+        ? `Confirme seu nome (${draft.name}) para apagar o voto anterior e votar novamente.`
+        : `Confirme seu nome (${draft.name}) para excluir permanentemente o seu voto.`
+      : isRedo
+      ? "Digite o mesmo nome usado no início para apagar o voto anterior e votar novamente."
+      : "Digite o mesmo nome usado no início para excluir o seu voto.";
+    $("btnExecuteConfirmAction").textContent = isRedo ? "Apagar e refazer" : "Excluir voto";
+    $("confirmVoteNameInput").value = draft.name || "";
+    $("confirmVoteError").textContent = "";
+    $("confirmVoteModal").hidden = false;
+    $("confirmVoteNameInput").focus();
+  }
+
+  function closeConfirmVoteModal() {
+    $("confirmVoteModal").hidden = true;
+  }
+
   // TELA 1: Início
   function renderWelcome() {
     $("homeVoteCount").textContent = String(votesCache.length);
     document.querySelectorAll(".total-voters-label").forEach((el) => {
       el.textContent = String(window.APP_CONFIG.TOTAL_VOTERS || 5);
     });
+    updateExistingVoteNotice();
   }
 
   // TELA 2: Card deslizável (apresentação + escolha das 5 no mesmo lugar!)
@@ -555,13 +649,54 @@
     });
 
     $("btnStart").addEventListener("click", () => {
-      if (!requireName()) return;
+      const name = requireName();
+      if (!name) return;
+      if (hasExistingVoteForName(name)) {
+        updateExistingVoteNotice();
+        showToast("Esse nome já votou — escolha Refazer ou Excluir abaixo!");
+        return;
+      }
       deckIndex = 0;
       goToSlide(1);
     });
 
+    $("voterNameInput").addEventListener("input", () => {
+      $("nameError").textContent = "";
+      updateExistingVoteNotice();
+    });
+
     $("voterNameInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter") $("btnStart").click();
+    });
+
+    $("btnConfirmRedoFromHome").addEventListener("click", async () => {
+      const name = requireName();
+      if (!name) return;
+      try {
+        await deleteVoteByName(name);
+        draft.name = name;
+        draft.ranks = [];
+        draft.comment = "";
+        pickedIds = [];
+        deckIndex = 0;
+        updateExistingVoteNotice();
+        showToast(`Voto anterior de ${name} apagado! Pode refazer.`);
+        goToSlide(1);
+      } catch (err) {
+        showToast("Erro ao apagar voto: " + err.message);
+      }
+    });
+
+    $("btnConfirmDeleteFromHome").addEventListener("click", async () => {
+      const name = requireName();
+      if (!name) return;
+      try {
+        await deleteVoteByName(name);
+        updateExistingVoteNotice();
+        showToast(`Voto de ${name} excluído!`);
+      } catch (err) {
+        showToast("Erro ao excluir voto: " + err.message);
+      }
     });
 
     // Deck
@@ -647,6 +782,60 @@
 
     $("btnShareLink").addEventListener("click", () => copyText(buildShareUrl()));
 
+    $("btnDeleteMyVote").addEventListener("click", () => openConfirmVoteModal("delete"));
+    $("btnRedoMyVote").addEventListener("click", () => openConfirmVoteModal("redo"));
+
+    $("btnCloseConfirmModal").addEventListener("click", closeConfirmVoteModal);
+    $("btnCancelConfirmModal").addEventListener("click", closeConfirmVoteModal);
+    $("confirmVoteModal").addEventListener("click", (e) => {
+      if (e.target === $("confirmVoteModal")) closeConfirmVoteModal();
+    });
+
+    $("btnExecuteConfirmAction").addEventListener("click", async () => {
+      const typed = $("confirmVoteNameInput").value.trim();
+      if (!typed) {
+        $("confirmVoteError").textContent = "Digite o nome usado no voto.";
+        return;
+      }
+      if (draft.name && typed.toLowerCase() !== draft.name.trim().toLowerCase()) {
+        $("confirmVoteError").textContent = `O nome precisa ser igual ao do voto (${draft.name}).`;
+        return;
+      }
+      if (!draft.name && !hasExistingVoteForName(typed)) {
+        $("confirmVoteError").textContent = `Nenhum voto encontrado para "${typed}".`;
+        return;
+      }
+
+      const btn = $("btnExecuteConfirmAction");
+      btn.disabled = true;
+      try {
+        await deleteVoteByName(typed);
+        closeConfirmVoteModal();
+        if (pendingConfirmMode === "redo") {
+          draft.name = typed;
+          $("voterNameInput").value = typed;
+          draft.ranks = [];
+          draft.comment = "";
+          pickedIds = [];
+          deckIndex = 0;
+          showToast(`Voto de ${typed} apagado! Agora vote novamente.`);
+          goToSlide(1);
+        } else {
+          draft.name = "";
+          draft.ranks = [];
+          draft.comment = "";
+          pickedIds = [];
+          $("voterNameInput").value = "";
+          showToast(`Voto de ${typed} excluído!`);
+          loadAndRenderResults();
+        }
+      } catch (err) {
+        $("confirmVoteError").textContent = "Erro: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     $("btnVoteAgain").addEventListener("click", () => {
       draft.name = "";
       draft.ranks = [];
@@ -654,6 +843,7 @@
       pickedIds = [];
       deckIndex = 0;
       $("voterNameInput").value = "";
+      updateExistingVoteNotice();
       goToSlide(0);
     });
 

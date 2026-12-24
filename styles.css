@@ -766,6 +766,50 @@ code {
   color: var(--surface-white);
 }
 
+.nav-btn.is-danger {
+  background: #fde5e0;
+  color: var(--danger);
+  border-color: var(--danger);
+  box-shadow: 4px 4px 0 0 var(--danger);
+}
+
+.nav-btn.is-danger:hover {
+  background: #fbd0c7;
+}
+
+.existing-vote-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: #fff6da;
+  border: 1.8px solid var(--ink);
+  border-left: 5px solid var(--terracotta);
+  border-radius: 6px;
+}
+
+.existing-vote-box p {
+  margin: 0 0 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.existing-vote-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.existing-vote-actions .nav-btn {
+  padding: 8px 14px;
+  font-size: 0.85rem;
+}
+
+.results-footer-right {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* TELA 4: PLACAR */
 .results-switch {
   display: inline-flex;
